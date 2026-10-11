@@ -19,16 +19,45 @@ function normalizePds(url: string) {
   return url.trim().replace(/\/$/, "");
 }
 
+const APP_VIEW_URL = (process.env.MCP_APP_VIEW_URL || "https://api.bsky.app").replace(/\/$/, "");
+const APP_VIEW_DID = process.env.MCP_APP_VIEW_DID || "did:web:api.bsky.app";
+
 async function xrpc(auth: KeloMcpAuth, nsid: string, options: XrpcOptions = {}) {
   const pds = normalizePds(auth.pdsUrl);
-  const url = new URL(`${pds}/xrpc/${nsid}`);
+  const usesAppView = nsid.startsWith("app.bsky.");
+  const base = usesAppView ? APP_VIEW_URL : pds;
+  let bearer = auth.accessToken;
+
+  // AppView endpoints are not hosted by a Personal Data Server. Exchange the
+  // user's PDS session for a method-scoped service-auth token before calling
+  // the AppView, as required by AT Protocol service authentication.
+  if (usesAppView) {
+    const authUrl = new URL(pds + "/xrpc/com.atproto.server.getServiceAuth");
+    authUrl.searchParams.set("aud", APP_VIEW_DID);
+    authUrl.searchParams.set("lxm", nsid);
+    const authResponse = await fetch(authUrl, {
+      method: "GET",
+      headers: { Authorization: "Bearer " + auth.accessToken, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    });
+    const authText = await authResponse.text();
+    let authData: any = null;
+    try { authData = authText ? JSON.parse(authText) : null; } catch {}
+    if (!authResponse.ok || typeof authData?.token !== "string") {
+      throw new Error(authData?.message || authData?.error || "Impossible d’obtenir une autorisation sécurisée pour consulter les données AT Protocol.");
+    }
+    bearer = authData.token;
+  }
+
+  const url = new URL(base + "/xrpc/" + nsid);
   for (const [key, value] of Object.entries(options.params || {})) {
     if (value !== undefined) url.searchParams.set(key, String(value));
   }
   const response = await fetch(url, {
     method: options.method || "GET",
     headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
+      Authorization: "Bearer " + bearer,
       Accept: "application/json",
       ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
     },
@@ -39,10 +68,9 @@ async function xrpc(auth: KeloMcpAuth, nsid: string, options: XrpcOptions = {}) 
   const text = await response.text();
   let data: any = null;
   try { data = text ? JSON.parse(text) : null; } catch {}
-  if (!response.ok) throw new Error(data?.message || data?.error || `AT Protocol request failed (${response.status})`);
+  if (!response.ok) throw new Error(data?.message || data?.error || "AT Protocol request failed (" + response.status + ")");
   return data;
 }
-
 function uriParts(uri: string) {
   const match = /^at:\/\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(uri.trim());
   if (!match) throw new Error("URI AT Protocol invalide.");
