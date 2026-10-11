@@ -192,7 +192,7 @@ export default function LandingPage() {
                 <div className={`mb-5 h-1.5 w-14 rounded-full bg-gradient-to-r ${gradient} transition-all duration-300 group-hover:w-20`} />
                 <div className="flex items-center justify-between gap-3">
                   <div className={`text-xs font-black uppercase tracking-widest ${dark ? "text-gray-500" : "text-gray-400"}`}>Niveau {index + 1}</div>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${dark ? "bg-white/10 text-gray-200" : "bg-[#F1F0FF] text-[#6D5DFB]"}`}>{duration}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#F1F0FF] text-[#51468B]"}`}>{duration}</span>
                 </div>
                 <h3 className="mt-4 text-xl font-black">{title}</h3>
                 <p className={`mt-1 text-xs font-bold uppercase tracking-wide ${dark ? "text-gray-400" : "text-[#6D5DFB]"}`}>{label}</p>
@@ -222,10 +222,10 @@ export default function LandingPage() {
                     <span className={`flex h-11 w-11 items-center justify-center rounded-2xl text-lg font-black text-white shadow-lg ${index === 0 ? "bg-gradient-to-br from-[#2563FF] to-[#22D3EE]" : index === 1 ? "bg-gradient-to-br from-[#EC4899] to-[#F59E0B]" : "bg-gradient-to-br from-[#6D5DFB] to-[#8B5CFF]"}`}>
                       {index === 0 ? "✦" : index === 1 ? "✓" : "∞"}
                     </span>
-                    <span className={`text-4xl font-black transition-transform duration-500 group-hover:scale-110 ${dark ? "text-white/10" : "text-[#6D5DFB]/10"}`}>0{index + 1}</span>
+                    <span aria-hidden="true" className={`text-4xl font-black tracking-tight transition-transform duration-500 group-hover:scale-110 ${dark ? "text-white/45" : "text-[#51468B]/75"}`}>0{index + 1}</span>
                   </div>
                   <h3 className="text-xl font-black">{title}</h3>
-                  <p className={`mt-3 text-sm leading-6 ${dark ? "text-gray-300" : "text-gray-600"}`}>{description}</p>
+                  <p className={`mt-3 max-w-[34ch] text-[0.9375rem] leading-7 ${dark ? "text-gray-200" : "text-gray-700"}`}>{description}</p>
                 </div>
               </article>
             ))}
@@ -263,11 +263,21 @@ export default function LandingPage() {
                   {t("landing.atproto.description", "AT Protocol est une technologie ouverte qui permet à différents services sociaux de communiquer entre eux. Votre identité et vos données sont ainsi pensées pour être plus portables entre les services compatibles.")}
                 </p>
               </div>
-              <div className="relative mx-auto h-48 w-48">
-                <div className="absolute inset-0 rounded-full border border-[#22D3EE]/30 animate-[spinSlow_12s_linear_infinite]" />
-                <div className="absolute inset-6 rounded-full border border-[#EC4899]/30 animate-[spinSlow_9s_linear_infinite_reverse]" />
-                <div className="absolute inset-12 flex items-center justify-center rounded-[1.75rem] bg-gradient-to-br from-[#2563FF] via-[#6D5DFB] to-[#EC4899] p-1 shadow-[0_0_45px_rgba(109,93,251,.3)]">
-                  <div className="flex h-full w-full items-center justify-center rounded-[1.5rem] bg-white p-4"><img src={LOGO} alt="" width={120} height={40} className="w-full object-contain" /></div>
+              <div className="relative mx-auto flex min-h-56 w-full max-w-sm items-center justify-center overflow-hidden rounded-[1.75rem] border border-[#8B5CFF]/20 bg-gradient-to-br from-[#2563FF]/[0.06] via-[#8B5CFF]/[0.07] to-[#EC4899]/[0.08] p-5 sm:min-h-64" aria-label="Emplacement réservé au schéma de l’AT Protocol">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.75rem]">
+                  <div className="absolute -left-8 -top-8 h-28 w-28 rounded-full border border-[#22D3EE]/25" />
+                  <div className="absolute -right-7 -bottom-7 h-32 w-32 rounded-full border border-[#EC4899]/25" />
+                  <div className="absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#8B5CFF]/20" />
+                </div>
+                <div className="relative grid w-full max-w-xs grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <div className="flex min-h-16 items-center justify-center rounded-2xl border border-[#2563FF]/25 bg-white/90 px-2 text-center text-xs font-bold text-[#334080] shadow-sm dark:border-[#2563FF]/30 dark:bg-[#17172D] dark:text-gray-100">Service social</div>
+                  <div className="flex flex-col items-center gap-1 text-[#6D5DFB]" aria-hidden="true">
+                    <span className="h-px w-5 bg-gradient-to-r from-[#2563FF] to-[#EC4899]" />
+                    <span className="text-lg">↔</span>
+                    <span className="h-px w-5 bg-gradient-to-r from-[#2563FF] to-[#EC4899]" />
+                  </div>
+                  <div className="flex min-h-16 items-center justify-center rounded-2xl border border-[#EC4899]/25 bg-white/90 px-2 text-center text-xs font-bold text-[#7A315D] shadow-sm dark:border-[#EC4899]/30 dark:bg-[#17172D] dark:text-gray-100">Service compatible</div>
+                  <div className="col-span-3 mt-1 rounded-xl border border-dashed border-[#8B5CFF]/35 bg-white/70 px-3 py-2 text-center text-xs font-semibold text-[#51468B] dark:bg-[#17172D]/80 dark:text-gray-200">Emplacement réservé au schéma AT Protocol</div>
                 </div>
               </div>
             </div>
