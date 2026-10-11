@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
+import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.journalmedia";
 const REPO_IDENTIFIER =
@@ -15,14 +16,6 @@ const REPO_APP_PASSWORD =
   process.env.KELO_ADMIN_ATPROTO_PASSWORD?.trim() ||
   process.env.CERTIFICATION_REPO_APP_PASSWORD?.trim() ||
   "";
-
-type RequestSession = {
-  accessJwt: string;
-  refreshJwt?: string;
-  pdsUrl: string;
-  handle: string;
-  did: string;
-};
 
 type JournalMedia = {
   rkey: string;
@@ -46,35 +39,6 @@ function normalizeDid(value: string) {
 function cleanTags(values: unknown): string[] {
   if (!Array.isArray(values)) return [];
   return Array.from(new Set(values.map((value) => String(value).trim()).filter(Boolean))).slice(0, 50);
-}
-
-function isValidSession(value: unknown): value is RequestSession {
-  if (!value || typeof value !== "object") return false;
-  const session = value as Partial<RequestSession>;
-  return Boolean(session.accessJwt && session.pdsUrl && session.handle && session.did);
-}
-
-function getAdminHandles() {
-  return (process.env.ADMIN_HANDLES || "").split(",").map(normalizeHandle).filter(Boolean);
-}
-
-function getAdminDids() {
-  return (process.env.ADMIN_DIDS || "").split(",").map(normalizeDid).filter(Boolean);
-}
-
-async function authenticateAdmin(session: RequestSession) {
-  const agent = new AtpAgent({ service: session.pdsUrl });
-  await agent.resumeSession({
-    accessJwt: session.accessJwt,
-    refreshJwt: session.refreshJwt || "",
-    active: true,
-    handle: session.handle,
-    did: session.did,
-  });
-  const current = await agent.api.com.atproto.server.getSession();
-  const did = normalizeDid(current.data.did || "");
-  const handle = normalizeHandle(current.data.handle || "");
-  return getAdminDids().includes(did) || getAdminHandles().includes(handle);
 }
 
 async function getCentralRepo() {
@@ -145,9 +109,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const session = body?.session;
-    if (!isValidSession(session) || !(await authenticateAdmin(session))) {
-      return NextResponse.json({ error: "Accès administrateur requis." }, { status: 403 });
-    }
+    await requireAdmin(session);
 
     const { agent, repoDid } = await getCentralRepo();
     const action = body?.action;
@@ -199,6 +161,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[journal/media POST]", error);
-    return NextResponse.json({ error: "Impossible de modifier les médias du Journal." }, { status: 500 });
+    return NextResponse.json({ error: "Impossible de modifier les médias du Journal." }, { status: sessionErrorStatus(error) });
   }
 }
