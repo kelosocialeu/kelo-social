@@ -31,7 +31,7 @@ export async function POST(request: Request) {
           token_endpoint_auth_method: "none",
           scope: body.scope || "kelo:read kelo:write",
         };
-        metadata.scope = typeof metadata.scope === "string" ? [...new Set(metadata.scope.split(/\\s+/).filter((item: string) => item === "kelo:read" || item === "kelo:write"))].join(" ") || "kelo:read" : "kelo:read kelo:write";
+        metadata.scope = typeof metadata.scope === "string" ? [...new Set(metadata.scope.split(/\s+/).filter((item: string) => item === "kelo:read" || item === "kelo:write"))].join(" ") || "kelo:read" : "kelo:read kelo:write";
         const clientId = encodeClientMetadata(metadata);
         return NextResponse.json({ ...metadata, client_id: clientId, client_id_issued_at: Math.floor(Date.now()/1000) });
       } catch (error) { return jsonError(error instanceof Error ? error.message : "Enregistrement impossible."); }
