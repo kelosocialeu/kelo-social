@@ -3,6 +3,7 @@ import { AtpAgent } from "@atproto/api";
 
 import { CERTIFICATION_SUPPRESSION_COLLECTION } from "@/lib/atproto/certification-suppressions";
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
+import { isAdminDid, verifySession, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const CERTIFICATION_COLLECTION = "eu.kelosocial.certification";
 
@@ -37,7 +38,7 @@ interface StoredCertificationRecord {
 interface RequestSession {
   accessJwt: string;
   refreshJwt?: string;
-  pdsUrl: string;
+  pdsUrl?: string;
   handle: string;
   did: string;
 }
@@ -52,20 +53,6 @@ function normalizeDid(value: string): string {
 
 function isValidDid(value: string): boolean {
   return /^did:[a-z0-9]+:[^\s]+$/i.test(value.trim());
-}
-
-function getAdminHandles(): string[] {
-  return [
-    process.env.ADMIN_HANDLES || "",
-    process.env.KELO_ADMIN_ATPROTO_IDENTIFIER || "",
-  ]
-    .flatMap((value) => value.split(","))
-    .map(normalizeHandle)
-    .filter(Boolean);
-}
-
-function getAdminDids(): string[] {
-  return (process.env.ADMIN_DIDS || "").split(",").map(normalizeDid).filter(Boolean);
 }
 
 function isPrivateIpv4(hostname: string) {
@@ -103,7 +90,7 @@ function isValidStatus(value: unknown): value is CertificationStatus {
 function isValidSession(value: unknown): value is RequestSession {
   if (!value || typeof value !== "object") return false;
   const session = value as Partial<RequestSession>;
-  return typeof session.accessJwt === "string" && !!session.accessJwt && typeof session.pdsUrl === "string" && !!session.pdsUrl && typeof session.handle === "string" && !!session.handle && typeof session.did === "string" && !!session.did;
+  return typeof session.accessJwt === "string" && !!session.accessJwt && typeof session.handle === "string" && !!session.handle && typeof session.did === "string" && !!session.did;
 }
 
 function parseStoredCertification(value: unknown): StoredCertificationRecord | null {
@@ -120,23 +107,16 @@ function parseStoredCertification(value: unknown): StoredCertificationRecord | n
   };
 }
 
-function isMainAdmin(did: string, handle: string): boolean {
-  return getAdminDids().includes(normalizeDid(did)) || getAdminHandles().includes(normalizeHandle(handle));
-}
+function isMainAdmin(did: string): boolean { return isAdminDid(did); }
 
 function roundRecordKey(subjectDid: string, issuerDid: string): string {
   return `${normalizeDid(subjectDid)}~${normalizeDid(issuerDid)}`;
 }
 
 async function authenticateRequester(session: RequestSession) {
-  const service = assertSafePdsService(session.pdsUrl);
-  const agent = new AtpAgent({ service });
-  await agent.resumeSession({ accessJwt: session.accessJwt, refreshJwt: session.refreshJwt || "", active: true, handle: session.handle, did: session.did });
-  const response = await agent.api.com.atproto.server.getSession();
-  const did = normalizeDid(response.data.did || "");
-  const handle = normalizeHandle(response.data.handle || "");
-  if (!did || did !== normalizeDid(session.did)) throw new Error("Session AT Protocol incohérente.");
-  return { agent, did, handle };
+  const identity = await verifySession(session);
+  const agent = await createVerifiedSessionAgent(session, identity);
+  return { agent, ...identity };
 }
 
 async function authenticateCertificationRepo(requester: { agent: AtpAgent; did: string; handle: string }, requesterIsAdmin: boolean) {
@@ -218,7 +198,7 @@ export async function POST(request: Request) {
     const requester = await authenticateRequester(session);
     if (!requester.did || !requester.handle) return NextResponse.json({ error: "Impossible de vérifier l’identité du compte connecté." }, { status: 401 });
 
-    const requesterIsAdmin = isMainAdmin(requester.did, requester.handle);
+    const requesterIsAdmin = isMainAdmin(requester.did);
     const certificationRepo = await authenticateCertificationRepo(requester, requesterIsAdmin);
     const requesterHasFlower = await requesterIsTrustedVerifier(certificationRepo.agent, certificationRepo.repoDid, requester.did);
 
@@ -275,6 +255,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, action: existingOwnRecord ? "updated" : "certified", uri: response.data.uri, cid: response.data.cid, subjectDid, subjectHandle: targetHandle, status, issuedAt, issuerDid: requester.did, issuerHandle: requester.handle, followAction });
   } catch (error) {
     console.error("[admin/certify] Erreur", error);
-    return NextResponse.json({ error: publicErrorMessage(error) }, { status: 500 });
+    return NextResponse.json({ error: publicErrorMessage(error) }, { status: sessionErrorStatus(error) });
   }
 }
