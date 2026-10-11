@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { AtpAgent } from "@atproto/api";
+import { createVerifiedSessionAgent, requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 import {
   IDENTITY_VERIFICATION_COLLECTION,
@@ -20,31 +20,6 @@ function isAssignmentMode(value: unknown): value is IdentityVerificationAssignme
   return value === "automatic" || value === "manual";
 }
 
-function normalizeHandle(value: string): string {
-  return value.trim().replace(/^@/, "").toLowerCase();
-}
-
-function normalizeDid(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-function getAdminHandles(): string[] {
-  return [
-    process.env.ADMIN_HANDLES || "",
-    process.env.KELO_ADMIN_ATPROTO_IDENTIFIER || "",
-  ]
-    .flatMap((value) => value.split(","))
-    .map(normalizeHandle)
-    .filter(Boolean);
-}
-
-function getAdminDids(): string[] {
-  return (process.env.ADMIN_DIDS || "")
-    .split(",")
-    .map(normalizeDid)
-    .filter(Boolean);
-}
-
 export async function POST(request: Request) {
   try {
     const {
@@ -56,44 +31,10 @@ export async function POST(request: Request) {
       remove,
     } = await request.json();
 
-    if (!session?.accessJwt || !session?.pdsUrl) {
-      return NextResponse.json(
-        { error: "Session invalide." },
-        { status: 401 }
-      );
-    }
-
-    const agent = new AtpAgent({
-      service: session.pdsUrl,
-    });
-
-    await agent.resumeSession({
-      accessJwt: session.accessJwt,
-      refreshJwt: session.refreshJwt || "",
-      handle: session.handle,
-      did: session.did,
-      active: true,
-    });
-
-    const sessionRes =
-      await agent.api.com.atproto.server.getSession();
-
-    const verifiedHandle = normalizeHandle(sessionRes.data.handle || "");
-    const adminDid = normalizeDid(sessionRes.data.did || "");
-
-    // Utiliser exactement la même définition d'administrateur que /api/admin/role :
-    // le compte KELO_ADMIN_ATPROTO_* doit être reconnu comme administrateur même
-    // si ADMIN_HANDLES/ADMIN_DIDS ne sont pas renseignés.
-    const isAdmin =
-      getAdminDids().includes(adminDid) ||
-      getAdminHandles().includes(verifiedHandle);
-
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: "Accès réservé aux administrateurs." },
-        { status: 403 }
-      );
-    }
+    const identity = await requireAdmin(session);
+    const agent = await createVerifiedSessionAgent(session, identity);
+    const verifiedHandle = identity.handle;
+    const adminDid = identity.did;
 
     if (!isVerificationType(verificationType) || !isVerificationSource(source) || !isAssignmentMode(assignmentMode)) {
       return NextResponse.json({ error: "Type de vérification invalide." }, { status: 400 });
@@ -154,7 +95,7 @@ export async function POST(request: Request) {
         error: error.message || "Erreur serveur.",
       },
       {
-        status: 500,
+        status: sessionErrorStatus(error),
       }
     );
   }
