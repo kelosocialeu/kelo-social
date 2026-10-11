@@ -29,6 +29,7 @@ function characterCount(value: string): number {
 export default function Composer({ handle, value, onChange, onSubmit, loading = false, placeholder }: ComposerProps) {
   const { t } = useTranslation();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [focused, setFocused] = useState(false);
   const [avatar, setAvatar] = useState<string | undefined>(undefined);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionResults, setMentionResults] = useState<any[]>([]);
@@ -120,11 +121,12 @@ export default function Composer({ handle, value, onChange, onSubmit, loading = 
               value={value}
               maxLength={POST_CHARACTER_LIMIT}
               onChange={handleTextChange}
-              onFocus={() => { if (!verified) requireVerification(); }}
+              onFocus={() => { setFocused(true); if (!verified) requireVerification(); }}
+              onBlur={() => setFocused(false)}
               aria-disabled={!verified}
               placeholder={placeholder || t("composer.placeholder", "Quoi de neuf ?")}
-              rows={3}
-              className="w-full resize-none bg-transparent text-base text-kelo-text placeholder-kelo-muted focus:outline-none"
+              rows={focused || value.length > 0 ? 3 : 1}
+              className={`w-full resize-none bg-transparent text-base leading-6 text-kelo-text placeholder-kelo-muted focus:outline-none ${focused || value.length > 0 ? "min-h-20" : "min-h-7"}`}
             />
 
             {mentionResults.length > 0 && (
@@ -143,12 +145,12 @@ export default function Composer({ handle, value, onChange, onSubmit, loading = 
 
             <LinkPreviewDraft text={value} />
 
-            <div className="mb-2 mt-3 flex items-center gap-2 rounded-xl border border-kelo-border bg-white px-3 py-2">
+            <div className="mb-2 mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-kelo-border bg-kelo-background px-3 py-1.5">
               <ShieldAlert className="h-4 w-4 flex-shrink-0 text-kelo-primary" />
               <select
                 value={contentLabel}
                 onChange={(event) => setContentLabel(event.target.value as "" | PostContentLabel)}
-                className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-kelo-text focus:outline-none"
+                className="max-w-[180px] bg-transparent text-xs font-semibold text-kelo-text focus:outline-none"
                 aria-label={t("composer.contentWarning", "Avertissement de contenu")}
               >
                 <option value="">{t("common.none", "Aucun avertissement")}</option>
@@ -160,14 +162,14 @@ export default function Composer({ handle, value, onChange, onSubmit, loading = 
 
             <div className="mt-2 flex items-center justify-between gap-3 border-t border-kelo-border/60 pt-2">
               <div className="flex min-w-0 items-center gap-0.5">
-                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-white" title={t("composer.addPhoto", "Ajouter une photo")} aria-label={t("composer.addPhoto", "Ajouter une photo")}><ImageIcon className="h-5 w-5" /></button>
-                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-white" title={t("composer.addVideo", "Ajouter une vidéo")} aria-label={t("composer.addVideo", "Ajouter une vidéo")}><Film className="h-5 w-5" /></button>
-                <button type="button" onClick={openGlobalComposer} className="flex h-9 items-center gap-1 rounded-full px-2 text-xs font-extrabold text-kelo-primary transition hover:bg-white" title={t("composer.addGif", "Ajouter un GIF")} aria-label={t("composer.addGif", "Ajouter un GIF")}><FileImage className="h-5 w-5" /> GIF</button>
-                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-white" title={t("composer.addEmoji", "Ajouter un emoji")} aria-label={t("composer.addEmoji", "Ajouter un emoji")}><Laugh className="h-5 w-5" /></button>
+                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addPhoto", "Ajouter une photo")} aria-label={t("composer.addPhoto", "Ajouter une photo")}><ImageIcon className="h-5 w-5" strokeWidth={1.8} /></button>
+                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addVideo", "Ajouter une vidéo")} aria-label={t("composer.addVideo", "Ajouter une vidéo")}><Film className="h-5 w-5" strokeWidth={1.8} /></button>
+                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addGif", "Ajouter un GIF")} aria-label={t("composer.addGif", "Ajouter un GIF")}><FileImage className="h-5 w-5" strokeWidth={1.8} /></button>
+                <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addEmoji", "Ajouter un emoji")} aria-label={t("composer.addEmoji", "Ajouter un emoji")}><Laugh className="h-5 w-5" strokeWidth={1.8} /></button>
               </div>
 
               <div className="flex flex-shrink-0 items-center gap-3">
-                <span className={`text-sm font-bold ${overLimit ? "text-kelo-danger" : count >= POST_CHARACTER_LIMIT - 30 ? "text-amber-600" : "text-kelo-muted"}`}>{count}/{POST_CHARACTER_LIMIT}</span>
+                {value.length > 0 && <span className={`text-sm font-bold ${overLimit ? "text-kelo-danger" : count >= POST_CHARACTER_LIMIT - 30 ? "text-amber-600" : "text-kelo-muted"}`}>{count}/{POST_CHARACTER_LIMIT}</span>}
                 <button type="submit" disabled={loading || !value.trim() || !verified || overLimit} className="rounded-full bg-kelo-gradient px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
                   {loading ? `${t("composer.publish", "Publier")}...` : t("composer.publish", "Publier")}
                 </button>
