@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Flame, Sparkles } from "lucide-react";
 import Link from "next/link";
 import Sidebar from "@/components/layout/Sidebar";
 import Avatar from "@/components/feed/Avatar";
@@ -277,6 +278,7 @@ export default function FeedPage() {
         <Sidebar handle={handle} onLogout={handleLogout} />
 
         <main className="min-h-screen w-screen max-w-[100vw] min-w-0 flex-none overflow-x-hidden border-x border-kelo-border bg-white pb-20 shadow-kelo md:w-auto md:max-w-none md:flex-1">
+          <div className="mx-auto w-full max-w-[680px]">
           <div className="sticky top-0 z-10 w-full max-w-full overflow-x-hidden border-b border-kelo-border bg-white/90 backdrop-blur-md">
             <div className="p-4">
               <h2 className="break-words text-xl font-extrabold text-kelo-text">
@@ -287,11 +289,12 @@ export default function FeedPage() {
             {!isSearching && (
               <div className="flex w-full min-w-0 border-t border-kelo-border text-sm">
                 {([
-                  ["pourvous", `🔥 ${t("feed.forYou", "Pour vous")}`],
-                  ["decouvrir", `✨ ${t("nav.explore", "Découvrir")}`],
-                ] as [Tab, string][]).map(([tab, label]) => (
-                  <button key={tab} onClick={() => setActiveTab(tab)} className={`min-w-0 flex-1 py-3 text-center font-bold transition-colors ${activeTab === tab ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>
-                    {label}
+                  ["pourvous", Flame, t("feed.forYou", "Pour vous")],
+                  ["decouvrir", Sparkles, t("nav.explore", "Découvrir")],
+                ] as [Tab, typeof Flame, string][]).map(([tab, Icon, label]) => (
+                  <button key={tab} onClick={() => setActiveTab(tab)} className={`group relative min-w-0 flex-1 px-3 py-3 text-center font-bold transition-colors ${activeTab === tab ? "text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>
+                    <span className="inline-flex items-center justify-center gap-2"><Icon className="h-4 w-4" strokeWidth={1.8} />{label}</span>
+                    {activeTab === tab && <span className="absolute bottom-0 left-1/4 right-1/4 h-0.5 rounded-full bg-kelo-primary" />}
                   </button>
                 ))}
               </div>
@@ -347,6 +350,7 @@ export default function FeedPage() {
             )}
 
             {!isSearching && <InfiniteScrollSentinel onIntersect={loadMore} disabled={loadingMore || !hasMore} />}
+          </div>
           </div>
         </main>
 
