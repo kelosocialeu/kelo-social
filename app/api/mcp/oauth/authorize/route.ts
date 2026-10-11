@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { createAuthorizationCode, createMcpLoginChallenge, createMcpSignupChallenge, loginForMcp, readMcpLoginChallenge, readMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
+import { createAuthorizationCode, createMcpLoginChallenge, createMcpSignupChallenge, loginForMcp, mcpPublicOrigin, readMcpLoginChallenge, readMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
 import { extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
 
 function publicIssuer(request: Request) {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || new URL(request.url).origin;
-  return configured.replace(/^https:\/\/www\./i, "https://");
+  return mcpPublicOrigin(request);
 }
 
 export const runtime = "nodejs";
@@ -265,7 +264,7 @@ export async function POST(request: Request) {
       clientId, redirectUri, responseType, state, codeChallenge, scope,
       did: user.did, handle: user.handle, accessJwt: user.accessJwt, refreshJwt: user.refreshJwt,
     });
-    const authorizeUrl = new URL("/api/mcp/oauth/authorize", request.url);
+    const authorizeUrl = new URL("/api/mcp/oauth/authorize", publicIssuer(request));
     authorizeUrl.searchParams.set("client_id", clientId);
     authorizeUrl.searchParams.set("redirect_uri", redirectUri);
     authorizeUrl.searchParams.set("response_type", responseType);
