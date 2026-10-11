@@ -90,7 +90,7 @@ export async function POST(request: Request) {
   }
 
   const form = await request.formData();
-  const target = new URL("/api/mcp/oauth/authorize", request.url);
+  const target = new URL("/api/mcp/oauth/authorize", mcpPublicOrigin(request));
   for (const [key, value] of form.entries()) {
     target.searchParams.set(key, String(value));
   }
