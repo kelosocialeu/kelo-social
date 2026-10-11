@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
+import { verifySession, isAdminDid, sessionErrorStatus } from "@/lib/server/verify-session";
+import { checkDidRateLimit } from "@/lib/server/did-rate-limit";
 
 const ROBOT_COLLECTION = "eu.kelosocial.robotaccount";
 const ROBOT_GET_CACHE_HEADERS = {
@@ -18,14 +20,6 @@ const CERTIFICATION_REPO_APP_PASSWORD =
   process.env.KELO_ADMIN_ATPROTO_PASSWORD?.trim() ||
   "";
 
-interface RequestSession {
-  accessJwt: string;
-  refreshJwt?: string;
-  pdsUrl: string;
-  handle: string;
-  did: string;
-}
-
 function normalizeHandle(value: string) {
   return value.trim().replace(/^@/, "").toLowerCase();
 }
@@ -38,54 +32,9 @@ function robotRecordKey(did: string) {
   return normalizeDid(did).replace(/[^a-z0-9._~-]/g, "_");
 }
 
-function getAdminHandles() {
-  return (process.env.ADMIN_HANDLES || "")
-    .split(",")
-    .map(normalizeHandle)
-    .filter(Boolean);
-}
+function normalizeHandle(value: string) { return value.trim().replace(/^@/, "").toLowerCase(); }
 
-function getAdminDids() {
-  return (process.env.ADMIN_DIDS || "")
-    .split(",")
-    .map(normalizeDid)
-    .filter(Boolean);
-}
-
-function isAdmin(did: string, handle: string) {
-  const dids = getAdminDids();
-  if (dids.length > 0) return dids.includes(normalizeDid(did));
-  return getAdminHandles().includes(normalizeHandle(handle));
-}
-
-function isValidSession(value: unknown): value is RequestSession {
-  if (!value || typeof value !== "object") return false;
-  const session = value as Partial<RequestSession>;
-  return (
-    typeof session.accessJwt === "string" && !!session.accessJwt &&
-    typeof session.pdsUrl === "string" && !!session.pdsUrl &&
-    typeof session.handle === "string" && !!session.handle &&
-    typeof session.did === "string" && !!session.did
-  );
-}
-
-async function authenticateRequester(session: RequestSession) {
-  const agent = new AtpAgent({ service: session.pdsUrl });
-  await agent.resumeSession({
-    accessJwt: session.accessJwt,
-    refreshJwt: session.refreshJwt || "",
-    active: true,
-    handle: session.handle,
-    did: session.did,
-  });
-  const response = await agent.api.com.atproto.server.getSession();
-  const did = normalizeDid(response.data.did || "");
-  const handle = normalizeHandle(response.data.handle || "");
-  if (!did || did !== normalizeDid(session.did)) {
-    throw new Error("Session AT Protocol incohérente.");
-  }
-  return { did, handle };
-}
+function normalizeDid(value: string) { return value.trim().toLowerCase(); }
 
 async function authenticateCentralRepo() {
   if (!CERTIFICATION_REPO_APP_PASSWORD) {
@@ -173,12 +122,10 @@ export async function POST(request: Request) {
     const session = body?.session;
     const enabled = body?.enabled === true;
 
-    if (!isValidSession(session)) {
-      return NextResponse.json({ error: "Session invalide." }, { status: 401 });
-    }
-
-    const requester = await authenticateRequester(session);
-    const admin = isAdmin(requester.did, requester.handle);
+    const requester = await verifySession(session);
+    const rate = checkDidRateLimit("robot-status", requester.did, 20, 5 * 60 * 1000);
+    if (!rate.allowed) return NextResponse.json({ error: "Trop de tentatives. Réessayez plus tard." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
+    const admin = isAdminDid(requester.did);
 
     const requestedHandle = normalizeHandle(String(body?.targetHandle || requester.handle));
     const requestedDid = normalizeDid(String(body?.targetDid || requester.did));
@@ -262,7 +209,7 @@ export async function POST(request: Request) {
     console.error("[kelo/robot-status]", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Impossible de modifier le statut robot." },
-      { status: 500 }
+      { status: sessionErrorStatus(error) }
     );
   }
 }
