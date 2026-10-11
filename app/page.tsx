@@ -188,15 +188,20 @@ export default function LandingPage() {
               ["Addictif moyen", "Environ 2 h/jour", "Recommandations renforcées", "La personnalisation devient beaucoup plus soutenue. Le système cherche à prolonger nettement la session, avec davantage de contenus susceptibles de retenir l’attention, autour d’une cible d’environ deux heures.", "from-[#6D5DFB] to-[#EC4899]"],
               ["Addictif", "Sans limite de durée", "Engagement maximal", "Le niveau le plus intense vise à maximiser la durée passée sur Kelo Social en adaptant continuellement les recommandations aux signaux d’engagement. Il est conçu pour une utilisation sans objectif de durée maximale.", "from-[#EC4899] to-[#F59E0B]"],
             ].map(([title, duration, label, description, gradient], index) => (
-              <article key={title} className={`group relative overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${dark ? "border-white/10 bg-white/[0.04]" : "border-[#E3E5F2] bg-white"}`}>
+              <article key={title} className={`group relative overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${index === 1 ? (dark ? "border-[#8B5CFF]/70 bg-[#8B5CFF]/[0.09] ring-1 ring-[#8B5CFF]/35" : "border-[#8B5CFF]/60 bg-white ring-1 ring-[#8B5CFF]/20 shadow-[0_12px_35px_rgba(109,93,251,.10)]") : (dark ? "border-white/10 bg-white/[0.04]" : "border-[#E3E5F2] bg-white")}`}>
                 <div className={`mb-5 h-1.5 w-14 rounded-full bg-gradient-to-r ${gradient} transition-all duration-300 group-hover:w-20`} />
-                <div className="flex items-center justify-between gap-3">
-                  <div className={`text-xs font-black uppercase tracking-widest ${dark ? "text-gray-500" : "text-gray-400"}`}>Niveau {index + 1}</div>
-                  <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#F1F0FF] text-[#51468B]"}`}>{duration}</span>
-                </div>
-                <h3 className="mt-4 text-xl font-black">{title}</h3>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-col gap-2">
+                    <div className={`text-xs font-black uppercase tracking-widest ${dark ? "text-gray-300" : "text-gray-600"}`}>Niveau {index + 1}</div>
+                    <div className="flex items-center gap-1.5" role="img" aria-label={`Intensité ${index + 1} sur 4`}>
+                      {[0, 1, 2, 3].map((dot) => <span key={dot} className={`h-2 w-2 rounded-full ${dot < index + 1 ? (index === 0 ? "bg-[#22D3EE]" : index === 1 ? "bg-[#6D5DFB]" : index === 2 ? "bg-[#EC4899]" : "bg-[#F59E0B]") : (dark ? "bg-white/15" : "bg-[#D9DCEF]")}`} />)}
+                    </div>
+                    {index === 1 && <span className="inline-flex w-fit rounded-full bg-[#8B5CFF]/15 px-2 py-1 text-[10px] font-extrabold text-[#8B5CFF]">Niveau par défaut</span>}
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#F1F0FF] text-[#51468B]"}`}>{duration}</span>
+                </div>                <h3 className="mt-4 text-xl font-black">{title}</h3>
                 <p className={`mt-1 text-xs font-bold uppercase tracking-wide ${dark ? "text-gray-400" : "text-[#6D5DFB]"}`}>{label}</p>
-                <p className={`mt-3 text-sm leading-6 ${dark ? "text-gray-300" : "text-gray-600"}`}>{description}</p>
+                <p className={`mt-3 max-w-[34ch] text-[0.9375rem] leading-7 ${dark ? "text-gray-200" : "text-gray-700"}`}>{description}</p>
               </article>
             ))}
           </div>
@@ -237,10 +242,43 @@ export default function LandingPage() {
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#8B5CFF]/40 to-transparent" />
         <div className="absolute -left-24 top-10 h-64 w-64 rounded-full bg-[#2563FF]/10 blur-3xl" />
         <div className="absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-[#EC4899]/10 blur-3xl" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[.85fr_1.15fr]">
-          <div>
+        <div className="relative mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[.95fr_1.05fr] lg:gap-10">
+          <div className="min-w-0">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#6D5DFB]">{t("landing.about.eyebrow", "Kelo Social")}</p>
             <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">{t("landing.about.title", "Un réseau social pensé pour vous.")}</h2>
+            <div aria-hidden="true" className={`relative mt-7 overflow-hidden rounded-[1.75rem] border p-4 sm:p-5 ${dark ? "border-white/10 bg-[#111127]" : "border-[#E5E7F7] bg-white"}`}>
+              <div className="mb-4 flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-[#EC4899]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
+                <div className={`ml-2 h-5 flex-1 rounded-md ${dark ? "bg-white/[0.07]" : "bg-[#F1F2FA]"}`} />
+              </div>
+              <div className="grid grid-cols-[auto_1fr] gap-3">
+                <div className="flex flex-col gap-2 pt-1">
+                  <span className="h-7 w-7 rounded-xl bg-gradient-to-br from-[#2563FF] to-[#8B5CFF]" />
+                  <span className={`h-5 w-5 rounded-md ${dark ? "bg-white/10" : "bg-[#E9EAFE]"}`} />
+                  <span className={`h-5 w-5 rounded-md ${dark ? "bg-white/10" : "bg-[#FBE7F2]"}`} />
+                </div>
+                <div className="min-w-0 space-y-3">
+                  <div className={`rounded-xl border p-3 ${dark ? "border-white/10 bg-white/[0.035]" : "border-[#E7E9F5] bg-[#FCFCFF]"}`}>
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="h-7 w-7 rounded-full bg-gradient-to-br from-[#2563FF] to-[#8B5CFF]" />
+                      <span className={`h-2.5 w-24 rounded-full ${dark ? "bg-white/20" : "bg-[#C9CEE5]"}`} />
+                    </div>
+                    <div className={`h-2 w-full rounded-full ${dark ? "bg-white/10" : "bg-[#E5E8F5]"}`} />
+                    <div className={`mt-2 h-2 w-3/4 rounded-full ${dark ? "bg-white/[0.07]" : "bg-[#EEF0F8]"}`} />
+                    <div className="mt-3 h-16 rounded-lg bg-gradient-to-r from-[#2563FF]/20 via-[#8B5CFF]/20 to-[#EC4899]/20 sm:h-20" />
+                  </div>
+                  <div className={`flex items-center gap-2 rounded-xl border p-3 ${dark ? "border-white/10 bg-white/[0.035]" : "border-[#E7E9F5] bg-white"}`}>
+                    <span className="h-7 w-7 rounded-full bg-gradient-to-br from-[#EC4899] to-[#F59E0B]" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className={`h-2.5 w-20 rounded-full ${dark ? "bg-white/20" : "bg-[#C9CEE5]"}`} />
+                      <div className={`h-2 w-full rounded-full ${dark ? "bg-white/10" : "bg-[#E5E8F5]"}`} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <div className={`rounded-[2rem] border p-7 sm:p-9 ${dark ? "border-white/10 bg-white/[0.04]" : "border-[#E6E8F5] bg-[#F8F9FF]"}`}>
             <div className="mb-5 h-1.5 w-20 rounded-full bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#EC4899]" />
@@ -248,6 +286,7 @@ export default function LandingPage() {
               {t("landing.about.description", "Publiez, échangez et découvrez du contenu dans un espace pensé pour être simple, vivant et personnalisable. Choisissez votre expérience algorithmique et utilisez Kelo ID lorsque vous souhaitez vérifier votre identité.")}
             </p>
           </div>
+        </div>
         </div>
       </section>
 
