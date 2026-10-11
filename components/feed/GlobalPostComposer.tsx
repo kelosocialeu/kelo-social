@@ -60,15 +60,30 @@ export default function GlobalPostComposer() {
       setGifLoading(true);
       setGifError("");
       try {
-        const params = new URLSearchParams();
-        if (gifQuery.trim().length >= 2) params.set("q", gifQuery.trim());
-        const response = await fetch(`/api/gifs?${params.toString()}`, {
+        const apiKey = process.env.NEXT_PUBLIC_GIPHY_API_KEY;
+        if (!apiKey) throw new Error("La banque de GIF doit être configurée par l’administrateur.");
+        const query = gifQuery.trim().slice(0, 50);
+        const endpoint = query.length >= 2 ? "search" : "trending";
+        const params = new URLSearchParams({
+          api_key: apiKey,
+          limit: "24",
+          rating: "pg-13",
+          lang: "fr",
+        });
+        if (endpoint === "search") params.set("q", query);
+        const response = await fetch(`https://api.giphy.com/v1/gifs/${endpoint}?${params.toString()}`, {
           signal: controller.signal,
           cache: "no-store",
         });
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload?.message || "La banque de GIF est indisponible.");
-        if (!controller.signal.aborted) setGifResults(Array.isArray(payload.gifs) ? payload.gifs : []);
+        if (!response.ok) throw new Error("La banque de GIF est temporairement indisponible.");
+        const gifs = (Array.isArray(payload.data) ? payload.data : []).flatMap((gif: any) => {
+          const previewUrl = gif.images?.fixed_width?.url || gif.images?.preview_gif?.url;
+          const downloadUrl = gif.images?.original?.url || gif.images?.fixed_width?.url;
+          if (!gif.id || !previewUrl || !downloadUrl) return [];
+          return [{ id: String(gif.id), title: String(gif.title || gif.alt_text || "GIF").slice(0, 160), previewUrl, downloadUrl }];
+        });
+        if (!controller.signal.aborted) setGifResults(gifs);
       } catch (error) {
         if (!controller.signal.aborted) {
           setGifResults([]);
@@ -77,7 +92,7 @@ export default function GlobalPostComposer() {
       } finally {
         if (!controller.signal.aborted) setGifLoading(false);
       }
-    }, gifQuery.trim().length >= 2 ? 250 : 0);
+    }, gifQuery.trim().length >= 2 ? 300 : 0);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
@@ -324,7 +339,7 @@ export default function GlobalPostComposer() {
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-kelo-border px-4 py-3">
               <button type="button" onClick={() => { setGifBankOpen(false); gifInputRef.current?.click(); }} className="rounded-full border border-kelo-border px-3 py-2 text-xs font-bold text-kelo-text hover:bg-kelo-background">Importer un GIF depuis mon appareil</button>
-              <span className="text-[11px] text-kelo-muted">GIF fournis par GIPHY</span>
+              <span className="text-[11px] text-kelo-muted">Powered by GIPHY</span>
             </footer>
           </section>
         </div>
