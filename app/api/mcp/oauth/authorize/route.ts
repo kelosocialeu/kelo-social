@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAuthorizationCode, createMcpLoginChallenge, createMcpSignupChallenge, loginForMcp, mcpPublicOrigin, readMcpLoginChallenge, readMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
+import { createAuthorizationCode, createMcpLoginChallenge, createMcpSignupChallenge, consumeMcpSignupChallenge, loginForMcp, mcpPublicOrigin, readMcpLoginChallenge, readMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
 import { extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
 
 function publicIssuer(request: Request) {
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
   if (consentAction) {
     try {
       const raw = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith("kelo_mcp_signup="))?.slice("kelo_mcp_signup=".length);
-      const signup = raw ? readMcpSignupChallenge(decodeURIComponent(raw)) : null;
+      const signup = raw ? consumeMcpSignupChallenge(decodeURIComponent(raw)) : null;
       if (!signup) return errorPage("Autorisation expirée", "Recommencez la connexion depuis votre application.", 400);
       if (signup.clientId !== clientId || signup.redirectUri !== redirectUri || signup.codeChallenge !== codeChallenge || signup.state !== state) return errorPage("Demande OAuth invalide", "Les informations d’autorisation ne correspondent plus.", 400);
       const metadata = await resolveClientMetadata(signup.clientId);
