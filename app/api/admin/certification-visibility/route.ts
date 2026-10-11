@@ -2,14 +2,7 @@ import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
 
 import { CERTIFICATION_SUPPRESSION_COLLECTION } from "@/lib/atproto/certification-suppressions";
-
-type RequestSession = {
-  accessJwt: string;
-  refreshJwt?: string;
-  pdsUrl: string;
-  handle: string;
-  did: string;
-};
+import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const CERTIFICATION_REPO_IDENTIFIER =
   process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() ||
@@ -30,53 +23,6 @@ function normalizeHandle(value: string) {
 
 function normalizeDid(value: string) {
   return value.trim().toLowerCase();
-}
-
-function getAdminHandles() {
-  return [
-    process.env.ADMIN_HANDLES || "",
-    process.env.KELO_ADMIN_ATPROTO_IDENTIFIER || "",
-  ]
-    .flatMap((value) => value.split(","))
-    .map(normalizeHandle)
-    .filter(Boolean);
-}
-
-function getAdminDids() {
-  return (process.env.ADMIN_DIDS || "")
-    .split(",")
-    .map(normalizeDid)
-    .filter(Boolean);
-}
-
-function isValidSession(value: unknown): value is RequestSession {
-  if (!value || typeof value !== "object") return false;
-  const session = value as Partial<RequestSession>;
-  return Boolean(session.accessJwt && session.pdsUrl && session.handle && session.did);
-}
-
-async function authenticateRequester(session: RequestSession) {
-  const agent = new AtpAgent({ service: session.pdsUrl });
-  await agent.resumeSession({
-    accessJwt: session.accessJwt,
-    refreshJwt: session.refreshJwt || "",
-    active: true,
-    handle: session.handle,
-    did: session.did,
-  });
-
-  const response = await agent.api.com.atproto.server.getSession();
-  return {
-    did: normalizeDid(response.data.did || ""),
-    handle: normalizeHandle(response.data.handle || ""),
-  };
-}
-
-function isMainAdmin(did: string, handle: string) {
-  return (
-    getAdminDids().includes(normalizeDid(did)) ||
-    getAdminHandles().includes(normalizeHandle(handle))
-  );
 }
 
 async function authenticatePolicyRepo() {
@@ -110,10 +56,6 @@ export async function POST(request: Request) {
     const subjectHandle = typeof body?.subjectHandle === "string" ? normalizeHandle(body.subjectHandle) : "";
     const hidden = body?.hidden;
 
-    if (!isValidSession(session)) {
-      return NextResponse.json({ error: "Session invalide." }, { status: 401 });
-    }
-
     if (!subjectDid || typeof hidden !== "boolean") {
       return NextResponse.json(
         { error: "DID cible ou action de visibilité manquante." },
@@ -121,13 +63,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const requester = await authenticateRequester(session);
-    if (!isMainAdmin(requester.did, requester.handle)) {
-      return NextResponse.json(
-        { error: "Seul l’administrateur Kelo Social peut modifier la visibilité locale des certifications." },
-        { status: 403 }
-      );
-    }
+    const requester = await requireAdmin(session);
 
     const policyRepo = await authenticatePolicyRepo();
 
@@ -179,7 +115,7 @@ export async function POST(request: Request) {
       {
         error: error instanceof Error ? error.message : "Erreur interne du serveur.",
       },
-      { status: 500 }
+      { status: sessionErrorStatus(error) }
     );
   }
 }
