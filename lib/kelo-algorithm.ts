@@ -139,8 +139,8 @@ function diversifyByAuthor<T extends { item: FeedItem; score: number }>(ranked: 
   return result;
 }
 
-export async function rankKeloFeed(items: FeedItem[], cursor?: string) {
-  const prefs = getKeloContentPreferences();
+export async function rankKeloFeed(items: FeedItem[], cursor?: string, did?: string | null) {
+  const prefs = getKeloContentPreferences(did);
   const level = getLevel();
   const weights = LEVELS[level];
   const sessionMinutes = getSessionMinutes();
