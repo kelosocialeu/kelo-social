@@ -107,16 +107,8 @@ function parseStoredCertification(value: unknown): StoredCertificationRecord | n
   };
 }
 
-function isMainAdmin(did: string): boolean { return isAdminDid(did); }
-
 function roundRecordKey(subjectDid: string, issuerDid: string): string {
   return `${normalizeDid(subjectDid)}~${normalizeDid(issuerDid)}`;
-}
-
-async function authenticateRequester(session: RequestSession) {
-  const identity = await verifySession(session);
-  const agent = await createVerifiedSessionAgent(session, identity);
-  return { agent, ...identity };
 }
 
 async function authenticateCertificationRepo(requester: { agent: AtpAgent; did: string; handle: string }, requesterIsAdmin: boolean) {
@@ -195,10 +187,12 @@ export async function POST(request: Request) {
     if (!rawTargetHandle.trim()) return NextResponse.json({ error: "Handle du compte cible manquant." }, { status: 400 });
     if (!isValidStatus(status)) return NextResponse.json({ error: "Statut de certification invalide." }, { status: 400 });
 
-    const requester = await authenticateRequester(session);
+    const verifiedRequester = await verifySession(session);
+    const requesterAgent = await createVerifiedSessionAgent(session, verifiedRequester);
+    const requester = { ...verifiedRequester, agent: requesterAgent };
     if (!requester.did || !requester.handle) return NextResponse.json({ error: "Impossible de vérifier l’identité du compte connecté." }, { status: 401 });
 
-    const requesterIsAdmin = isMainAdmin(requester.did);
+    const requesterIsAdmin = isAdminDid(requester.did);
     const certificationRepo = await authenticateCertificationRepo(requester, requesterIsAdmin);
     const requesterHasFlower = await requesterIsTrustedVerifier(certificationRepo.agent, certificationRepo.repoDid, requester.did);
 
