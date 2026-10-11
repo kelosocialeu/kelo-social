@@ -145,27 +145,21 @@ export default function Composer({ handle, value, onChange, onSubmit, loading = 
 
             <LinkPreviewDraft text={value} />
 
-            <div className="mb-2 mt-3 inline-flex max-w-full items-center gap-2 rounded-full border border-kelo-border bg-kelo-background px-3 py-1.5">
-              <ShieldAlert className="h-4 w-4 flex-shrink-0 text-kelo-primary" />
-              <select
-                value={contentLabel}
-                onChange={(event) => setContentLabel(event.target.value as "" | PostContentLabel)}
-                className="max-w-[180px] bg-transparent text-xs font-semibold text-kelo-text focus:outline-none"
-                aria-label={t("composer.contentWarning", "Avertissement de contenu")}
-              >
-                <option value="">{t("common.none", "Aucun avertissement")}</option>
-                <option value="nudity">{t("composer.nudity", "Nudité")}</option>
-                <option value="sexual">{t("composer.suggestive", "Contenu suggestif")}</option>
-                <option value="graphic-media">{t("composer.graphic", "Actualité crue / contenu graphique")}</option>
-              </select>
-            </div>
-
-            <div className="mt-2 flex items-center justify-between gap-3 border-t border-kelo-border/60 pt-2">
-              <div className="flex min-w-0 items-center gap-0.5">
+                        <div className="mt-2 flex items-center justify-between gap-3 border-t border-kelo-border/60 pt-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-0.5">
                 <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addPhoto", "Ajouter une photo")} aria-label={t("composer.addPhoto", "Ajouter une photo")}><ImageIcon className="h-5 w-5" strokeWidth={1.8} /></button>
                 <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addVideo", "Ajouter une vidéo")} aria-label={t("composer.addVideo", "Ajouter une vidéo")}><Film className="h-5 w-5" strokeWidth={1.8} /></button>
                 <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addGif", "Ajouter un GIF")} aria-label={t("composer.addGif", "Ajouter un GIF")}><FileImage className="h-5 w-5" strokeWidth={1.8} /></button>
                 <button type="button" onClick={openGlobalComposer} className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-primary transition hover:bg-kelo-background" title={t("composer.addEmoji", "Ajouter un emoji")} aria-label={t("composer.addEmoji", "Ajouter un emoji")}><Laugh className="h-5 w-5" strokeWidth={1.8} /></button>
+                <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-kelo-border bg-kelo-background px-2.5 py-1.5">
+                  <ShieldAlert className="h-4 w-4 flex-shrink-0 text-kelo-primary" />
+                  <select value={contentLabel} onChange={(event) => setContentLabel(event.target.value as "" | PostContentLabel)} className="max-w-[132px] bg-transparent text-xs font-semibold text-kelo-text focus:outline-none" aria-label={t("composer.contentWarning", "Avertissement de contenu")}>
+                    <option value="">{t("common.none", "Aucun avertissement")}</option>
+                    <option value="nudity">{t("composer.nudity", "Nudité")}</option>
+                    <option value="sexual">{t("composer.suggestive", "Contenu suggestif")}</option>
+                    <option value="graphic-media">{t("composer.graphic", "Actualité crue / contenu graphique")}</option>
+                  </select>
+                </div>
               </div>
 
               <div className="flex flex-shrink-0 items-center gap-3">
