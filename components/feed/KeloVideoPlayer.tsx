@@ -76,11 +76,34 @@ export default function KeloVideoPlayer({ src, poster }: KeloVideoPlayerProps) {
   const [failed, setFailed] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [aspectRatio, setAspectRatio] = useState("16 / 9");
+  const [isVertical, setIsVertical] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNearViewport(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearViewport(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "300px 0px" });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    if (!nearViewport) {
+      setBuffering(false);
+      return;
+    }
     let cancelled = false;
     let recoveryCount = 0;
 
@@ -160,6 +183,7 @@ export default function KeloVideoPlayer({ src, poster }: KeloVideoPlayerProps) {
       setDuration(video.duration || 0);
       if (video.videoWidth > 0 && video.videoHeight > 0) {
         setAspectRatio(`${video.videoWidth} / ${video.videoHeight}`);
+        setIsVertical(video.videoHeight > video.videoWidth);
       }
     };
 
@@ -189,7 +213,7 @@ export default function KeloVideoPlayer({ src, poster }: KeloVideoPlayerProps) {
       video.removeAttribute("src");
       video.load();
     };
-  }, [src, retryKey]);
+  }, [src, retryKey, nearViewport]);
 
   const togglePlay = async () => {
     const video = videoRef.current;
@@ -232,10 +256,11 @@ export default function KeloVideoPlayer({ src, poster }: KeloVideoPlayerProps) {
     <div
       ref={containerRef}
       onClick={(event) => event.stopPropagation()}
-      className="group relative mt-3 w-full touch-manipulation overflow-hidden rounded-2xl border border-kelo-border bg-black shadow-sm sm:rounded-3xl"
-      style={{ aspectRatio, maxHeight: "72vh" }}
+      className={`group relative mx-auto mt-3 w-full touch-manipulation overflow-hidden rounded-2xl border border-kelo-border bg-kelo-background shadow-sm sm:rounded-3xl ${isVertical ? "max-w-[420px]" : ""}`}
+      style={{ aspectRatio, maxHeight: "500px", maxWidth: isVertical ? "min(100%, 420px)" : "100%" }}
     >
-      <video ref={videoRef} poster={poster} playsInline preload="metadata" className="absolute inset-0 h-full w-full bg-black object-contain" onClick={togglePlay} />
+      <video ref={videoRef} poster={poster} playsInline preload="none" className="absolute inset-0 h-full w-full bg-kelo-background object-contain" onClick={togglePlay} />
+      {!nearViewport && !poster && <div className="absolute inset-0 flex items-center justify-center bg-kelo-background" aria-hidden="true"><Play className="h-10 w-10 text-kelo-muted/60" /></div>}
 
       {buffering && !failed && <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/15"><div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md"><Loader2 className="h-6 w-6 animate-spin" /></div></div>}
 
