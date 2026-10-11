@@ -228,7 +228,7 @@ export async function POST(request: Request) {
     callback.searchParams.set("code", code);
     if (state) callback.searchParams.set("state", state);
     callback.searchParams.set("iss", publicIssuer(request));
-    const response = NextResponse.redirect(callback);
+    const response = NextResponse.redirect(callback, { status: 303 });
     response.headers.append("Set-Cookie", "kelo_mcp_login=; Max-Age=0; Path=/api/mcp/oauth/authorize; HttpOnly; Secure; SameSite=Lax");
     return response;
   } catch (error) {
