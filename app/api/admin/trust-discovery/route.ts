@@ -1,7 +1,7 @@
 // Trust discovery source typing is intentionally explicit to keep production builds strict.
 import { NextRequest, NextResponse } from "next/server";
-import { AtpAgent } from "@atproto/api";
 import { decideTrustDiscoverySuggestion, getTrustDiscoverySuggestions } from "@/lib/atproto/trust-discovery-worker";
+import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const APPVIEW = "https://public.api.bsky.app/xrpc";
 type Source = { label: string; url: string; result: "positive" | "neutral" | "negative" };
@@ -25,18 +25,6 @@ type Candidate = {
 };
 
 function norm(v: string) { return v.trim().replace(/^@/, "").toLowerCase(); }
-function adminHandles() { return (process.env.ADMIN_HANDLES || "").split(",").map(norm).filter(Boolean); }
-function adminDids() { return (process.env.ADMIN_DIDS || "").split(",").map(norm).filter(Boolean); }
-
-async function assertAdmin(session: any) {
-  if (!session?.accessJwt || !session?.pdsUrl || !session?.handle || !session?.did) throw new Error("Session invalide.");
-  const agent = new AtpAgent({ service: session.pdsUrl });
-  await agent.resumeSession({ accessJwt: session.accessJwt, refreshJwt: session.refreshJwt || "", active: true, handle: session.handle, did: session.did });
-  const s = await agent.api.com.atproto.server.getSession();
-  const did = norm(s.data.did || ""), handle = norm(s.data.handle || "");
-  if (!adminDids().includes(did) && !adminHandles().includes(handle)) throw new Error("Accès réservé à l’administrateur Kelo Social.");
-}
-
 async function json(url: string) {
   const response = await fetch(url, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(7000) });
   if (!response.ok) throw new Error(String(response.status));
@@ -118,7 +106,7 @@ async function getProfile(actor: string) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    await assertAdmin(body?.session);
+    await requireAdmin(body?.session);
 
     if (body?.mode === "list") {
       const candidates = getTrustDiscoverySuggestions() as Candidate[];
@@ -260,6 +248,6 @@ export async function POST(request: NextRequest) {
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin/trust-discovery]", error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Analyse impossible." }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Analyse impossible." }, { status: sessionErrorStatus(error) });
   }
 }
