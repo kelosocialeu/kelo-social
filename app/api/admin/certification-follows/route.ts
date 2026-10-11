@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
+import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.certification";
 const PDS_URL =
@@ -17,33 +18,7 @@ const PASSWORD =
   process.env.CERTIFICATION_REPO_APP_PASSWORD?.trim() ||
   "";
 
-type Session = { accessJwt: string; refreshJwt?: string; pdsUrl: string; handle: string; did: string };
-
 function norm(v: string) { return v.trim().toLowerCase(); }
-
-function admins() {
-  return (process.env.ADMIN_HANDLES || "").split(",").map(norm).filter(Boolean);
-}
-
-function adminDids() {
-  return (process.env.ADMIN_DIDS || "").split(",").map(norm).filter(Boolean);
-}
-
-async function authenticate(session: Session) {
-  const agent = new AtpAgent({ service: session.pdsUrl });
-  await agent.resumeSession({
-    accessJwt: session.accessJwt,
-    refreshJwt: session.refreshJwt || "",
-    active: true,
-    handle: session.handle,
-    did: session.did,
-  });
-  const current = await agent.api.com.atproto.server.getSession();
-  const did = norm(current.data.did || "");
-  const handle = norm(current.data.handle || "");
-  if (did !== norm(session.did)) throw new Error("Session AT Protocol incohérente.");
-  if (!adminDids().includes(did) && !admins().includes(handle)) throw new Error("Accès administrateur requis.");
-}
 
 async function getRepo() {
   if (!PASSWORD) throw new Error("Configuration du dépôt administrateur incomplète.");
@@ -56,12 +31,7 @@ async function getRepo() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const session = body?.session as Session | undefined;
-    if (!session?.accessJwt || !session?.pdsUrl || !session?.did || !session?.handle) {
-      return NextResponse.json({ error: "Session invalide." }, { status: 401 });
-    }
-
-    await authenticate(session);
+    await requireAdmin(body?.session);
     const { agent, repoDid } = await getRepo();
 
     let cursor: string | undefined;
@@ -98,7 +68,7 @@ export async function POST(request: Request) {
     console.error("[admin/certification-follows]", error);
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Impossible de synchroniser les abonnements." },
-      { status: 500 }
+      { status: sessionErrorStatus(error) }
     );
   }
 }
