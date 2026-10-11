@@ -9,6 +9,9 @@ const REFRESH_TTL = 60 * 60 * 24 * 30;
 type ClientMetadata = { client_id?: string; client_name?: string; redirect_uris: string[]; grant_types?: string[]; response_types?: string[]; token_endpoint_auth_method?: string; scope?: string; };
 type OAuthClaims = { kind: "client" | "code" | "access" | "refresh"; exp: number; [key: string]: any; };
 
+type McpSignupPayload = { clientId: string; redirectUri: string; responseType: string; state: string; codeChallenge: string; scope: string; did: string; handle: string; accessJwt: string; refreshJwt: string; exp: number };
+const signupChallenges = new Map<string, McpSignupPayload>();
+
 function secret() { const value = process.env.MCP_OAUTH_SECRET; if (!value || value.length < 32) throw new Error("MCP_OAUTH_SECRET doit contenir au moins 32 caractères."); return value; }
 function b64(value: string) { return Buffer.from(value).toString("base64url"); }
 function unb64(value: string) { return Buffer.from(value, "base64url").toString("utf8"); }
@@ -24,24 +27,31 @@ export function createMcpLoginChallenge(input: { identifier: string; password: s
   return [iv.toString("base64url"), tag.toString("base64url"), body.toString("base64url")].join(".");
 }
 export function createMcpSignupChallenge(input: { clientId: string; redirectUri: string; responseType: string; state: string; codeChallenge: string; scope: string; did: string; handle: string; accessJwt: string; refreshJwt: string }) {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", challengeKey(), iv);
-  const payload = { ...input, exp: Math.floor(Date.now() / 1000) + 600 };
-  const body = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return [iv.toString("base64url"), tag.toString("base64url"), body.toString("base64url")].join(".");
+  // Ne jamais placer les JWT AT Protocol dans un cookie : leur taille peut
+  // dépasser la limite navigateur et empêcher l'écran de consentement.
+  const now = Math.floor(Date.now() / 1000);
+  for (const [key, payload] of signupChallenges) {
+    if (payload.exp < now) signupChallenges.delete(key);
+  }
+  const id = randomBytes(32).toString("base64url");
+  signupChallenges.set(id, { ...input, exp: now + 600 });
+  return id;
 }
 
 export function readMcpSignupChallenge(value: string) {
-  try {
-    const [ivRaw, tagRaw, bodyRaw] = value.split(".");
-    if (!ivRaw || !tagRaw || !bodyRaw) return null;
-    const decipher = createDecipheriv("aes-256-gcm", challengeKey(), Buffer.from(ivRaw, "base64url"));
-    decipher.setAuthTag(Buffer.from(tagRaw, "base64url"));
-    const payload = JSON.parse(Buffer.concat([decipher.update(Buffer.from(bodyRaw, "base64url")), decipher.final()]).toString("utf8")) as any;
-    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
-    return payload as { clientId: string; redirectUri: string; responseType: string; state: string; codeChallenge: string; scope: string; did: string; handle: string; accessJwt: string; refreshJwt: string; exp: number };
-  } catch { return null; }
+  const payload = signupChallenges.get(value);
+  if (!payload || payload.exp < Math.floor(Date.now() / 1000)) {
+    if (payload) signupChallenges.delete(value);
+    return null;
+  }
+  return payload;
+}
+
+export function consumeMcpSignupChallenge(value: string) {
+  const payload = readMcpSignupChallenge(value);
+  if (!payload) return null;
+  signupChallenges.delete(value);
+  return payload;
 }
 
 export function readMcpLoginChallenge(value: string) {
