@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileImage, Film, Image as ImageIcon, Laugh, ShieldAlert, X } from "lucide-react";
+import { FileImage, Film, Image as ImageIcon, Laugh, LoaderCircle, Search, ShieldAlert, X } from "lucide-react";
 
 import CurrentUserAvatar from "@/components/feed/CurrentUserAvatar";
 import VideoRecorderDialog from "@/components/feed/VideoRecorderDialog";
@@ -16,6 +16,13 @@ export const OPEN_GLOBAL_COMPOSER_EVENT = "kelo-open-composer";
 function characterCount(value: string): number {
   return Array.from(value).length;
 }
+
+type GifResult = {
+  id: string;
+  title: string;
+  previewUrl: string;
+  downloadUrl: string;
+};
 
 function revokePreviews(urls: string[]) {
   urls.forEach((url) => URL.revokeObjectURL(url));
@@ -33,12 +40,49 @@ export default function GlobalPostComposer() {
   const [error, setError] = useState("");
   const [composerMode, setComposerMode] = useState<"post" | "reel">("post");
   const [videoRecorderOpen, setVideoRecorderOpen] = useState(false);
+  const [gifBankOpen, setGifBankOpen] = useState(false);
+  const [gifQuery, setGifQuery] = useState("");
+  const [gifResults, setGifResults] = useState<GifResult[]>([]);
+  const [gifLoading, setGifLoading] = useState(false);
+  const [gifError, setGifError] = useState("");
   const [mentionActors, setMentionActors] = useState<MentionActor[]>([]);
   const [mentionRange, setMentionRange] = useState<{ start: number; end: number } | null>(null);
   const mentionAbortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const gifInputRef = useRef<HTMLInputElement>(null);
+
+
+  useEffect(() => {
+    if (!gifBankOpen) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setGifLoading(true);
+      setGifError("");
+      try {
+        const params = new URLSearchParams();
+        if (gifQuery.trim().length >= 2) params.set("q", gifQuery.trim());
+        const response = await fetch(`/api/gifs?${params.toString()}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload?.message || "La banque de GIF est indisponible.");
+        if (!controller.signal.aborted) setGifResults(Array.isArray(payload.gifs) ? payload.gifs : []);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setGifResults([]);
+          setGifError(error instanceof Error ? error.message : "Impossible de charger les GIF.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setGifLoading(false);
+      }
+    }, gifQuery.trim().length >= 2 ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [gifBankOpen, gifQuery]);
 
   useEffect(() => {
     const caret = textareaRef.current?.selectionStart ?? text.length;
@@ -152,6 +196,33 @@ export default function GlobalPostComposer() {
     }, 0);
   }
 
+
+  async function selectGif(gif: GifResult) {
+    setGifLoading(true);
+    setGifError("");
+    try {
+      const response = await fetch(`/api/gifs/image?url=${encodeURIComponent(gif.downloadUrl)}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.error === "GIF_TOO_LARGE" || payload?.error === "GIF_TOO_LARGE_OR_EMPTY"
+          ? "Ce GIF dépasse la limite de 10 Mo."
+          : "Impossible d’ajouter ce GIF. Essayez-en un autre.");
+      }
+      const blob = await response.blob();
+      const safeName = (gif.title || "kelo-gif").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 60) || "kelo-gif";
+      const file = new File([blob], `${safeName}.gif`, { type: "image/gif" });
+      applyFiles([file]);
+      setGifBankOpen(false);
+      setGifQuery("");
+    } catch (error) {
+      setGifError(error instanceof Error ? error.message : "Impossible d’ajouter ce GIF.");
+    } finally {
+      setGifLoading(false);
+    }
+  }
+
   async function publish() {
     if (!requireVerification()) return;
     if (overLimit || (!text.trim() && files.length === 0)) return;
@@ -210,7 +281,7 @@ export default function GlobalPostComposer() {
                 <input ref={gifInputRef} type="file" accept="image/gif" className="hidden" onChange={(event) => { applyFiles(Array.from(event.target.files || [])); event.target.value = ""; }} />
                 <button type="button" onClick={() => imageInputRef.current?.click()} className="flex h-10 w-10 items-center justify-center rounded-full text-kelo-primary hover:bg-kelo-background" title="Ajouter une photo" aria-label="Ajouter une photo"><ImageIcon className="h-5 w-5" /></button>
                 <button type="button" onClick={() => setVideoRecorderOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-full text-kelo-primary hover:bg-kelo-background" title="Filmer ou ajouter une vidéo" aria-label="Filmer ou ajouter une vidéo"><Film className="h-5 w-5" /></button>
-                <button type="button" onClick={() => gifInputRef.current?.click()} className="flex h-10 items-center gap-1 rounded-full px-2 text-xs font-bold text-kelo-primary hover:bg-kelo-background" title="Ajouter un GIF" aria-label="Ajouter un GIF"><FileImage className="h-5 w-5" /> GIF</button>
+                <button type="button" onClick={() => { setGifBankOpen(true); setGifQuery(""); setGifError(""); }} className="flex h-10 items-center gap-1 rounded-full px-2 text-xs font-bold text-kelo-primary hover:bg-kelo-background" title="Rechercher un GIF" aria-label="Rechercher un GIF"><FileImage className="h-5 w-5" /> GIF</button>
                 <button type="button" onClick={() => setEmojiOpen((value) => !value)} className="flex h-10 w-10 items-center justify-center rounded-full text-kelo-primary hover:bg-kelo-background" title="Tous les émojis" aria-label="Tous les émojis"><Laugh className="h-5 w-5" /></button>
                 {emojiOpen && <div className="absolute bottom-14 left-0 z-30"><KeloEmojiPicker onSelect={insertEmoji} /></div>}
               </div>
@@ -219,6 +290,42 @@ export default function GlobalPostComposer() {
           </div>
         </div>
       </section>
+      {gifBankOpen && (
+        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setGifBankOpen(false)}>
+          <section role="dialog" aria-modal="true" aria-label="Banque de GIF" onClick={(event) => event.stopPropagation()} className="flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-kelo-border bg-white shadow-2xl sm:rounded-3xl">
+            <header className="flex items-center justify-between border-b border-kelo-border px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-kelo-primary/10 text-kelo-primary"><FileImage className="h-5 w-5" /></span>
+                <div>
+                  <h3 className="font-extrabold text-kelo-text">Banque de GIF</h3>
+                  <p className="text-xs text-kelo-muted">Recherchez et ajoutez un GIF à votre post</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setGifBankOpen(false)} aria-label="Fermer la banque de GIF" className="flex h-9 w-9 items-center justify-center rounded-full text-kelo-muted hover:bg-kelo-background"><X className="h-5 w-5" /></button>
+            </header>
+            <div className="border-b border-kelo-border p-3">
+              <div className="flex items-center gap-2 rounded-2xl border border-kelo-border bg-kelo-background px-3">
+                <Search className="h-4 w-4 flex-shrink-0 text-kelo-muted" />
+                <input autoFocus value={gifQuery} onChange={(event) => setGifQuery(event.target.value)} placeholder="Rechercher un GIF…" className="h-11 min-w-0 flex-1 bg-transparent text-sm text-kelo-text outline-none placeholder:text-kelo-muted" />
+                {gifQuery && <button type="button" onClick={() => setGifQuery("")} className="text-xs font-semibold text-kelo-muted">Effacer</button>}
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              {gifLoading && gifResults.length === 0 && <div className="flex items-center justify-center gap-2 py-10 text-sm text-kelo-muted"><LoaderCircle className="h-5 w-5 animate-spin" />Chargement des GIF…</div>}
+              {gifError && <div className="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><p>{gifError}</p>{gifError.includes("configurée") && <p className="mt-2 text-xs">L’administrateur doit ajouter la clé API GIPHY dans les variables d’environnement de Kelo Social sur Render.</p>}</div>}
+              {!gifLoading && !gifError && gifResults.length === 0 && <p className="py-10 text-center text-sm text-kelo-muted">Aucun GIF trouvé. Essayez une autre recherche.</p>}
+              {gifResults.length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">{gifResults.map((gif) => (
+                <button key={gif.id} type="button" disabled={gifLoading} onClick={() => void selectGif(gif)} title={gif.title} className="group relative aspect-square overflow-hidden rounded-xl bg-kelo-background focus:outline-none focus:ring-2 focus:ring-kelo-primary disabled:opacity-60">
+                  <img src={gif.previewUrl} alt={gif.title} loading="lazy" className="h-full w-full object-cover transition-transform group-hover:scale-105" />
+                  <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 to-transparent px-2 pb-2 pt-5 text-left text-xs font-semibold text-white">{gif.title}</span>
+                </button>
+              ))}</div>}
+              {gifLoading && gifResults.length > 0 && <p className="py-3 text-center text-xs text-kelo-muted">Mise à jour…</p>}
+            </div>
+            <footer className="border-t border-kelo-border px-4 py-2 text-right text-[11px] text-kelo-muted">GIF fournis par GIPHY</footer>
+          </section>
+        </div>
+      )}
       <VideoRecorderDialog open={videoRecorderOpen} onClose={() => setVideoRecorderOpen(false)} onVideoSelected={(file) => { applyFiles([file]); setVideoRecorderOpen(false); }} />
       <VerificationRequiredDialog open={dialogOpen} onClose={closeDialog} />
     </>
