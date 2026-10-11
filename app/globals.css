@@ -165,3 +165,46 @@ html.kelo-halloween .settings-content-head{background-image:linear-gradient(105d
 }
 @media(prefers-reduced-motion:reduce){.kelo-halloween-mist{animation:none!important;opacity:.28}}
 html.kelo-reduce-motion .kelo-halloween-mist{animation:none!important;opacity:.28}
+
+
+/* Halloween — refonte visuelle plus immersive, silhouettes dessinées et lumière ambrée */
+html.kelo-halloween body::before,
+html.kelo-halloween body::after{content:none!important;display:none!important}
+html.kelo-halloween .kelo-halloween-decorations{z-index:34;isolation:isolate}
+html.kelo-halloween .kelo-halloween-atmosphere::before{background:radial-gradient(ellipse at 50% 0%,rgba(40,25,54,.22),transparent 52%),radial-gradient(ellipse at 0% 80%,rgba(196,76,15,.12),transparent 40%),radial-gradient(ellipse at 100% 70%,rgba(75,44,102,.14),transparent 42%);opacity:1}
+html.kelo-halloween .kelo-halloween-haze{position:fixed;inset:0;opacity:.8;background:linear-gradient(180deg,rgba(24,17,32,.04),transparent 28%,transparent 75%,rgba(44,24,39,.12));mix-blend-mode:multiply}
+html.kelo-halloween .kelo-halloween-moonlight{width:clamp(120px,17vw,230px);top:5%;right:7%;opacity:.78;background:radial-gradient(circle at 38% 38%,rgba(255,238,195,.58),rgba(255,205,130,.22) 36%,rgba(162,115,179,.1) 57%,transparent 72%);filter:blur(2px);box-shadow:0 0 55px rgba(255,165,75,.09)}
+html.kelo-halloween .kelo-halloween-mist{height:clamp(150px,24vh,280px);filter:blur(35px);background:linear-gradient(90deg,transparent,rgba(105,98,122,.14) 18%,rgba(187,175,192,.23) 48%,rgba(83,73,104,.16) 78%,transparent)}
+html.kelo-halloween .kelo-halloween-item{animation-duration:9s;filter:drop-shadow(0 5px 12px rgba(10,6,15,.38));color:#211b29}
+html.kelo-halloween .kelo-halloween-item svg{display:block;width:100%;height:100%;overflow:visible}
+html.kelo-halloween .kelo-halloween-item.branch{position:fixed;width:clamp(170px,25vw,340px);height:auto;color:#241c2c;opacity:.9;filter:drop-shadow(0 5px 12px rgba(10,6,15,.24))}
+html.kelo-halloween .branch-left{top:48px;left:-36px;transform:rotate(-8deg);transform-origin:top left}
+html.kelo-halloween .branch-right{top:42px;right:-45px;transform:scaleX(-1) rotate(-11deg);transform-origin:top right}
+html.kelo-halloween .kelo-halloween-item.bat{position:fixed;width:clamp(30px,4vw,56px);height:auto;color:#17131d;opacity:.95;filter:drop-shadow(0 3px 4px rgba(0,0,0,.22))}
+html.kelo-halloween .bat-one{top:22%;left:12%;animation:keloHalloweenFlight 13s ease-in-out infinite}
+html.kelo-halloween .bat-two{top:35%;right:12%;width:38px!important;animation:keloHalloweenFlight 16s ease-in-out -5s infinite}
+html.kelo-halloween .bat-three{top:66%;left:18%;width:28px!important;animation:keloHalloweenFlight 18s ease-in-out -9s infinite}
+html.kelo-halloween .kelo-halloween-item.grave{position:fixed;bottom:-5px;width:clamp(45px,6vw,78px);height:auto;color:#352b3c;opacity:.42;filter:drop-shadow(0 -4px 18px rgba(13,8,18,.15))}
+html.kelo-halloween .grave-one{left:4%;transform:rotate(-5deg)}
+html.kelo-halloween .grave-two{right:7%;width:clamp(36px,4.5vw,60px)!important;transform:rotate(5deg)}
+html.kelo-halloween .kelo-halloween-item.lantern{position:fixed;bottom:8%;right:clamp(20px,8vw,120px);width:42px;height:62px;color:#312335;filter:drop-shadow(0 0 14px rgba(255,126,35,.25));animation:keloLanternGlow 4s ease-in-out infinite}
+html.kelo-halloween .kelo-halloween-item.lantern svg{filter:drop-shadow(0 0 9px rgba(255,143,47,.18))}
+html.kelo-halloween .settings-content-head{background-image:linear-gradient(105deg,rgba(193,78,18,.16),rgba(59,35,77,.12),rgba(205,91,21,.06))}
+html.kelo-halloween .kelo-card,html.kelo-halloween .settings-content{box-shadow:0 12px 38px rgba(41,23,49,.07)}
+@keyframes keloHalloweenFlight{0%,100%{translate:0 0;rotate:-3deg}35%{translate:24px -12px;rotate:5deg}70%{translate:-10px 9px;rotate:-6deg}}
+@keyframes keloLanternGlow{0%,100%{filter:drop-shadow(0 0 9px rgba(255,126,35,.12))}50%{filter:drop-shadow(0 0 22px rgba(255,126,35,.42))}}
+@media(max-width:767px){
+ html.kelo-halloween .kelo-halloween-item.branch{width:190px;opacity:.78}
+ html.kelo-halloween .branch-left{top:66px;left:-38px}
+ html.kelo-halloween .branch-right{top:70px;right:-48px}
+ html.kelo-halloween .bat-one{top:26%;left:7%}
+ html.kelo-halloween .bat-two{top:41%;right:7%;width:30px!important}
+ html.kelo-halloween .bat-three{top:68%;left:7%;width:24px!important}
+ html.kelo-halloween .kelo-halloween-item.grave{opacity:.3}
+ html.kelo-halloween .grave-one{left:-8px}
+ html.kelo-halloween .grave-two{right:-8px}
+ html.kelo-halloween .kelo-halloween-item.lantern{bottom:13%;right:12px;width:31px;height:46px}
+ html.kelo-halloween .kelo-halloween-moonlight{width:100px;top:8%;right:9%}
+}
+@media(prefers-reduced-motion:reduce){html.kelo-halloween .kelo-halloween-item.bat,html.kelo-halloween .kelo-halloween-item.lantern{animation:none!important}}
+html.kelo-reduce-motion.kelo-halloween .kelo-halloween-item.bat,html.kelo-reduce-motion.kelo-halloween .kelo-halloween-item.lantern{animation:none!important}
