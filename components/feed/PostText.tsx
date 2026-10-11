@@ -12,7 +12,7 @@ export default function PostText({ text, facets }: PostTextProps) {
   const segments = segmentPostText(text, facets);
 
   return (
-    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-kelo-text">
+    <p className="mt-2 whitespace-pre-wrap text-base leading-6 text-kelo-text">
       {segments.map((seg, i) => {
         if (seg.type === "mention") {
           return (
