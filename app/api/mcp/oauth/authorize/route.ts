@@ -210,7 +210,7 @@ export async function POST(request: Request) {
     const requested = requestedScope.split(/\s+/).filter(Boolean).filter((item) => allowed.has(item));
     if (!requested.includes("kelo:read")) requested.unshift("kelo:read");
     const allowWrite = requested.includes("kelo:write");
-    const scope = [...new Set(requested.filter((item) => item !== "kelo:write" || allowWrite))].join(" ");
+    let scope = [...new Set(requested.filter((item) => item !== "kelo:write" || allowWrite))].join(" ");
     const values = { clientId, redirectUri, responseType, state, codeChallenge, scopeValue: scope };
 
     let identifier = String(form.get("identifier") || "").trim();
@@ -221,9 +221,19 @@ export async function POST(request: Request) {
       if (!challenge) return errorPage("Code de sécurité expiré", "Recommencez la connexion depuis votre application.", 400);
       const decoded = readMcpLoginChallenge(decodeURIComponent(challenge));
       if (!decoded) return errorPage("Code de sécurité expiré", "Recommencez la connexion depuis votre application.", 400);
-      if (decoded.clientId !== clientId || decoded.redirectUri !== redirectUri || decoded.codeChallenge !== codeChallenge) {
-        return errorPage("Demande OAuth invalide", "La demande d’autorisation ne correspond plus à la connexion en cours.", 400);
+      if (
+        decoded.clientId !== clientId ||
+        decoded.redirectUri !== redirectUri ||
+        decoded.responseType !== responseType ||
+        decoded.codeChallenge !== codeChallenge ||
+        decoded.state !== state ||
+        decoded.scope !== scope
+      ) {
+        return errorPage("Demande OAuth invalide", "La demande d’autorisation ne correspond plus à la connexion en cours. Recommencez depuis votre application.", 400);
       }
+      // Reprendre exclusivement les paramètres liés au challenge chiffré.
+      // Aucun scope, state ou redirect_uri reposté ne peut élargir l'autorisation.
+      scope = decoded.scope;
       identifier = decoded.identifier;
       password = decoded.password;
       if (!authFactorToken) return renderFactorPage(values, "Saisissez le code reçu par e-mail.");
