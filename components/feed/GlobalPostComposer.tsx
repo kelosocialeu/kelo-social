@@ -322,7 +322,10 @@ export default function GlobalPostComposer() {
               ))}</div>}
               {gifLoading && gifResults.length > 0 && <p className="py-3 text-center text-xs text-kelo-muted">Mise à jour…</p>}
             </div>
-            <footer className="border-t border-kelo-border px-4 py-2 text-right text-[11px] text-kelo-muted">GIF fournis par GIPHY</footer>
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-kelo-border px-4 py-3">
+              <button type="button" onClick={() => { setGifBankOpen(false); gifInputRef.current?.click(); }} className="rounded-full border border-kelo-border px-3 py-2 text-xs font-bold text-kelo-text hover:bg-kelo-background">Importer un GIF depuis mon appareil</button>
+              <span className="text-[11px] text-kelo-muted">GIF fournis par GIPHY</span>
+            </footer>
           </section>
         </div>
       )}
