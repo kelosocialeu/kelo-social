@@ -22,6 +22,13 @@ const DECORATIONS = [
 export default function HalloweenDecorations() {
   return (
     <div className="kelo-halloween-decorations" aria-hidden="true">
+      <div className="kelo-halloween-atmosphere">
+        <span className="kelo-halloween-mist mist-one" />
+        <span className="kelo-halloween-mist mist-two" />
+        <span className="kelo-halloween-mist mist-three" />
+        <span className="kelo-halloween-moonlight" />
+        <span className="kelo-halloween-vignette" />
+      </div>
       {DECORATIONS.map((decoration, index) => (
         <span key={decoration.className} className={`kelo-halloween-item ${decoration.className}`} style={{ "--decoration-index": index } as React.CSSProperties}>
           {decoration.emoji}
