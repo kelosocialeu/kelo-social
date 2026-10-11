@@ -82,7 +82,7 @@ export default function LandingPage() {
           <div className="relative z-10 text-center lg:text-left">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#8B5CFF]/20 bg-white/70 px-3 py-1.5 text-xs font-bold text-[#6D5DFB] shadow-sm backdrop-blur dark:bg-white/5">
               <span className="h-2 w-2 rounded-full bg-gradient-to-r from-[#2563FF] to-[#EC4899] animate-pulse" />
-              {t("landing.beta", "Kelo Social · Version bêta").replace(/version\\s+b[eé]ta/i, "Version bêta")}
+              {t("landing.beta", "Kelo Social · Version bêta").replace(/version\s+b[eé]ta/i, "Version bêta")}
             </div>
 
             <h1 className="max-w-3xl text-4xl font-black leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.25rem]">
@@ -295,7 +295,7 @@ export default function LandingPage() {
             <Link href="/community-rules">{t("landing.footer.rules", "Règles et modération")}</Link>
           </nav>
           <div className={`flex flex-wrap justify-between gap-2 border-t pt-3 text-xs ${dark ? "border-gray-800 text-gray-500" : "border-gray-100 text-gray-400"}`}>
-            <span>© 2026 Kelo Social</span><span>{locale} · {t("landing.betaShort", "Version bêta").replace(/version\\s+b[eé]ta/i, "Version bêta")}</span>
+            <span>© 2026 Kelo Social</span><span>{locale} · {t("landing.betaShort", "Version bêta").replace(/version\s+b[eé]ta/i, "Version bêta")}</span>
           </div>
         </div>
       </footer>
