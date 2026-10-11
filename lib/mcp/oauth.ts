@@ -52,7 +52,7 @@ export function readMcpLoginChallenge(value: string) {
     return JSON.parse(Buffer.concat([decipher.update(Buffer.from(bodyRaw, "base64url")), decipher.final()]).toString("utf8")) as { identifier: string; password: string; clientId: string; redirectUri: string; scope: string; codeChallenge: string; state: string };
   } catch { return null; }
 }
-function origin(request: Request) { return process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || new URL(request.url).origin; }
+function origin(request: Request) { const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || new URL(request.url).origin; return configured.replace(/^https:\/\/www\./i, "https://"); }
 
 export function protectedResourceMetadata(request: Request) { const base = origin(request); return { resource: base + "/api/mcp", authorization_servers: [base], scopes_supported: DEFAULT_SCOPES, bearer_methods_supported: ["header"] }; }
 export function authorizationServerMetadata(request: Request) { const base = origin(request); return { issuer: base, authorization_endpoint: base + "/api/mcp/oauth/authorize", token_endpoint: base + "/api/mcp/oauth/token", response_types_supported: ["code"], grant_types_supported: ["authorization_code", "refresh_token"], code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none"], scopes_supported: DEFAULT_SCOPES, client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, registration_endpoint: base + "/api/mcp/oauth/register" }; }
