@@ -276,7 +276,7 @@ export default function PostCard({
         <Link
           href={`/profile/${handle}`}
           onClick={(event) => event.stopPropagation()}
-          className="flex-shrink-0"
+          className="flex-shrink-0 rounded-full ring-1 ring-kelo-border"
         >
           <Avatar src={post.author?.avatar} fallback={handle ? handle[0].toUpperCase() : "U"} />
         </Link>
