@@ -18,7 +18,8 @@ function challengeKey() { return createHash("sha256").update(secret()).digest();
 export function createMcpLoginChallenge(input: { identifier: string; password: string; clientId: string; redirectUri: string; scope: string; codeChallenge: string; state: string }) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", challengeKey(), iv);
-  const body = Buffer.concat([cipher.update(JSON.stringify(input), "utf8"), cipher.final()]);
+  const payload = { ...input, exp: Math.floor(Date.now() / 1000) + 300 };
+  const body = Buffer.concat([cipher.update(JSON.stringify(payload), "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [iv.toString("base64url"), tag.toString("base64url"), body.toString("base64url")].join(".");
 }
@@ -49,7 +50,9 @@ export function readMcpLoginChallenge(value: string) {
     if (!ivRaw || !tagRaw || !bodyRaw) return null;
     const decipher = createDecipheriv("aes-256-gcm", challengeKey(), Buffer.from(ivRaw, "base64url"));
     decipher.setAuthTag(Buffer.from(tagRaw, "base64url"));
-    return JSON.parse(Buffer.concat([decipher.update(Buffer.from(bodyRaw, "base64url")), decipher.final()]).toString("utf8")) as { identifier: string; password: string; clientId: string; redirectUri: string; scope: string; codeChallenge: string; state: string };
+    const payload = JSON.parse(Buffer.concat([decipher.update(Buffer.from(bodyRaw, "base64url")), decipher.final()]).toString("utf8")) as { identifier: string; password: string; clientId: string; redirectUri: string; scope: string; codeChallenge: string; state: string; exp?: number };
+    if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    return payload;
   } catch { return null; }
 }
 export function mcpPublicOrigin(request: Request) {
