@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authorizationServerMetadata, createOAuthAccessTokenResponse, createAccessToken, createRefreshToken, encodeClientMetadata, readAuthorizationCode, consumeAuthorizationCode, refreshMcpUser, resolveClientMetadata, validateRedirect, verifyMcpRefreshToken } from "@/lib/mcp/oauth";
+import { authorizationServerMetadata, createOAuthAccessTokenResponse, createAccessToken, createRefreshToken, encodeClientMetadata, readAuthorizationCode, consumeAuthorizationCode, refreshMcpUser, resolveClientMetadata, validateRedirect, validateRedirectUri, verifyMcpRefreshToken } from "@/lib/mcp/oauth";
 import { createHash } from "node:crypto";
 
 export const runtime = "nodejs";
@@ -20,16 +20,18 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}));
     if (body?.redirect_uris) {
       try {
-        if (!Array.isArray(body.redirect_uris) || !body.redirect_uris.length) throw new Error("redirect_uris est obligatoire.");
+        if (!Array.isArray(body.redirect_uris) || !body.redirect_uris.length || body.redirect_uris.length > 20) throw new Error("redirect_uris doit contenir entre 1 et 20 adresses.");
+        if (body.redirect_uris.some((uri: unknown) => typeof uri !== "string") || new Set(body.redirect_uris).size !== body.redirect_uris.length) throw new Error("Chaque redirect_uri doit être une adresse distincte valide.");
+        body.redirect_uris.forEach((uri: string) => validateRedirectUri(uri));
         const metadata = {
           client_name: typeof body.client_name === "string" ? body.client_name.slice(0, 200) : "Client MCP",
           redirect_uris: body.redirect_uris,
-          grant_types: body.grant_types || ["authorization_code", "refresh_token"],
-          response_types: body.response_types || ["code"],
+          grant_types: ["authorization_code", "refresh_token"],
+          response_types: ["code"],
           token_endpoint_auth_method: "none",
           scope: body.scope || "kelo:read kelo:write",
         };
-        metadata.redirect_uris.forEach((uri: string) => { const url = new URL(uri); if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") throw new Error("redirect_uri HTTPS obligatoire."); });
+        metadata.scope = typeof metadata.scope === "string" ? [...new Set(metadata.scope.split(/\\s+/).filter((item: string) => item === "kelo:read" || item === "kelo:write"))].join(" ") : "kelo:read kelo:write";
         const clientId = encodeClientMetadata(metadata);
         return NextResponse.json({ ...metadata, client_id: clientId, client_id_issued_at: Math.floor(Date.now()/1000) });
       } catch (error) { return jsonError(error instanceof Error ? error.message : "Enregistrement impossible."); }
