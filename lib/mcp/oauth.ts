@@ -137,8 +137,18 @@ export async function resolveClientMetadata(clientId: string): Promise<ClientMet
   await assertPublicMetadataUrl(clientId);
   const response = await fetch(clientId, { headers: { Accept: "application/json" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("Impossible de récupérer les métadonnées du client MCP.");
-  const metadata = await response.json() as ClientMetadata;
-  if (!Array.isArray(metadata.redirect_uris) || !metadata.redirect_uris.length) throw new Error("Le client MCP ne déclare aucune redirect_uri.");
+  const declaredLength = Number(response.headers.get("content-length") || 0);
+  if (declaredLength > 256 * 1024) throw new Error("Les métadonnées du client MCP sont trop volumineuses.");
+  const raw = await response.text();
+  if (Buffer.byteLength(raw, "utf8") > 256 * 1024) throw new Error("Les métadonnées du client MCP sont trop volumineuses.");
+  let metadata: ClientMetadata;
+  try { metadata = JSON.parse(raw) as ClientMetadata; }
+  catch { throw new Error("Les métadonnées du client MCP ne sont pas un JSON valide."); }
+  if (!Array.isArray(metadata.redirect_uris) || !metadata.redirect_uris.length || metadata.redirect_uris.length > 20 ||
+      metadata.redirect_uris.some((uri: unknown) => typeof uri !== "string")) {
+    throw new Error("Le client MCP doit déclarer entre 1 et 20 redirect_uri valides.");
+  }
+  metadata.redirect_uris.forEach((uri) => validateRedirectUri(uri));
   return { ...metadata, client_id: clientId };
 }
 export function validateRedirectUri(redirectUri: string) {
