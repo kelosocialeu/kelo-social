@@ -278,7 +278,7 @@ export default function FeedPage() {
         <Sidebar handle={handle} onLogout={handleLogout} />
 
         <main className="min-h-screen w-screen max-w-[100vw] min-w-0 flex-none overflow-x-hidden border-x border-kelo-border bg-white pb-20 shadow-kelo md:w-auto md:max-w-none md:flex-1">
-          <div className="mx-auto w-full max-w-[680px]">
+          <div className="w-full">
           <div className="sticky top-0 z-10 w-full max-w-full overflow-x-hidden border-b border-kelo-border bg-white/90 shadow-sm backdrop-blur-md">
             <div className="p-4">
               <h2 className="break-words text-xl font-extrabold text-kelo-text">
