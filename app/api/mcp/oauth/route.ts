@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { authorizationServerMetadata, createMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
+import { authorizationServerMetadata, createMcpSignupChallenge, mcpPublicOrigin, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
 import { resolveDidDocument, extractPdsUrl } from "@/lib/atproto/discovery";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function authorizationRedirect(request: Request, source: URL) {
-  const target = new URL("/api/mcp/oauth/authorize", request.url);
+  const target = new URL("/api/mcp/oauth/authorize", mcpPublicOrigin(request));
   for (const [key, value] of source.searchParams) {
     target.searchParams.set(key, value);
   }
