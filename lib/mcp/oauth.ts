@@ -96,7 +96,7 @@ function isPublicIPv4(address: string) {
   if (a === 100 && b >= 64 && b <= 127) return false;
   if (a === 169 && b === 254) return false;
   if (a === 172 && b >= 16 && b <= 31) return false;
-  if (a === 192 && (b === 168 || (b === 0 && c === 0))) return false;
+  if (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)) || (b === 88 && c === 99))) return false;
   if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
   if (a === 203 && b === 0 && c === 113) return false;
   if (a === 255) return false;
@@ -106,7 +106,8 @@ function isPublicIPv4(address: string) {
 function isPublicIPv6(address: string) {
   const ip = address.toLowerCase().split("%")[0];
   if (ip === "::" || ip === "::1" || ip.startsWith("fc") || ip.startsWith("fd") ||
-      /^fe[89ab]/.test(ip) || ip.startsWith("ff") || ip.startsWith("2001:db8:")) return false;
+      /^fe[89ab]/.test(ip) || ip.startsWith("ff") || ip.startsWith("2001:db8:") ||
+      ip.startsWith("2001:0:") || ip.startsWith("2002:") || ip.startsWith("3fff:")) return false;
   // IPv4-mapped IPv6 addresses are rejected to avoid bypassing IPv4 range checks.
   if (ip.startsWith("::ffff:")) return false;
   return true;
@@ -140,12 +141,19 @@ export async function resolveClientMetadata(clientId: string): Promise<ClientMet
   if (!Array.isArray(metadata.redirect_uris) || !metadata.redirect_uris.length) throw new Error("Le client MCP ne déclare aucune redirect_uri.");
   return { ...metadata, client_id: clientId };
 }
+export function validateRedirectUri(redirectUri: string) {
+  if (typeof redirectUri !== "string" || redirectUri.length > 2048) throw new Error("redirect_uri invalide.");
+  const url = new URL(redirectUri);
+  const hostname = url.hostname.replace(/^\\[|\\]$/g, "").toLowerCase();
+  if (url.username || url.password || url.hash) throw new Error("La redirect_uri ne peut contenir ni identifiants ni fragment.");
+  const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) throw new Error("La redirect_uri doit utiliser HTTPS, sauf sur une adresse de boucle locale.");
+  return url;
+}
+
 export function validateRedirect(metadata: ClientMetadata, redirectUri: string) {
   if (!metadata.redirect_uris.includes(redirectUri)) throw new Error("redirect_uri non autorisée pour ce client MCP.");
-  const url = new URL(redirectUri);
-  if (url.username || url.password || url.hash) throw new Error("La redirect_uri ne peut contenir ni identifiants ni fragment.");
-  const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) throw new Error("La redirect_uri doit utiliser HTTPS, sauf sur une adresse de boucle locale.");
+  validateRedirectUri(redirectUri);
 }
 export function createAuthorizationCode(input: { clientId:string; redirectUri:string; codeChallenge:string; scope:string; accessJwt:string; refreshJwt:string; did:string; handle:string; pdsUrl:string; }) { return signPayload({ kind:"code", exp:Math.floor(Date.now()/1000)+300, ...input }); }
 export function readAuthorizationCode(code: string) { const payload = readSigned<any>(code); return payload?.kind === "code" ? payload : null; }
