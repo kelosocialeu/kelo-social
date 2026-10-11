@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAuthorizationCode, createMcpLoginChallenge, loginForMcp, readMcpLoginChallenge, readMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
+import { createAuthorizationCode, createMcpLoginChallenge, createMcpSignupChallenge, loginForMcp, readMcpLoginChallenge, readMcpSignupChallenge, resolveClientMetadata, validateRedirect } from "@/lib/mcp/oauth";
 import { extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
 
 function publicIssuer(request: Request) {
@@ -30,19 +30,8 @@ export async function GET(request: Request) {
       if (signup && signup.clientId === clientId && signup.redirectUri === redirectUri && signup.codeChallenge === codeChallenge) {
         const metadata = await resolveClientMetadata(clientId);
         validateRedirect(metadata, redirectUri);
-        const pdsUrl = extractPdsUrl(await resolveDidDocument(signup.did));
-        const code = createAuthorizationCode({
-          clientId, redirectUri, codeChallenge, scope: signup.scope,
-          did: signup.did, handle: signup.handle, accessJwt: signup.accessJwt,
-          refreshJwt: signup.refreshJwt, pdsUrl,
-        });
-        const callback = new URL(redirectUri);
-        callback.searchParams.set("code", code);
-        if (state) callback.searchParams.set("state", state);
-        callback.searchParams.set("iss", publicIssuer(request));
-        const response = NextResponse.redirect(callback, { status: 303 });
-        response.headers.append("Set-Cookie", "kelo_mcp_signup=; Max-Age=0; Path=/api/mcp/oauth/authorize; HttpOnly; Secure; SameSite=Lax");
-        return response;
+        if (signup.state !== state) throw new Error("La demande OAuth a expiré ou ne correspond plus.");
+        return renderConsentPage({ clientId, redirectUri, responseType, state, codeChallenge, scopeValue: signup.scope }, signup.handle);
       }
     }
 
@@ -80,6 +69,19 @@ function errorPage(title: string, message: string, status: number) {
       "</p></main></body></html>",
     { status, headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
+}
+
+function renderConsentPage(
+  values: { clientId: string; redirectUri: string; responseType: string; state: string; codeChallenge: string; scopeValue: string },
+  handle: string,
+) {
+  const hidden = (name: string, value: string) => "<input type='hidden' name='" + escape(name) + "' value='" + escape(value) + "'>";
+  const fields = Object.entries({ client_id: values.clientId, redirect_uri: values.redirectUri, response_type: values.responseType, state: values.state, code_challenge: values.codeChallenge, scope: values.scopeValue }).map(([name, value]) => hidden(name, value)).join("");
+  const scopes = values.scopeValue.split(/\\s+/);
+  const permissions = (scopes.includes("kelo:read") ? "<li>Consulter votre profil, vos publications, votre fil et vos notifications.</li>" : "") +
+    (scopes.includes("kelo:write") ? "<li>Publier, répondre, suivre des comptes, aimer et repartager lorsque vous le demandez.</li>" : "");
+  const html = "<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Autoriser · Kelo Social</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#f5f7fb;font-family:system-ui,sans-serif;color:#171923}.card{width:min(500px,100%);padding:30px;border-radius:26px;background:#fff;border:1px solid #e6e8f0;box-shadow:0 20px 65px #1f23351a}.logo{display:block;width:54px;height:54px;object-fit:cover;border-radius:16px;margin:0 auto 16px}h1{text-align:center;font-size:25px;margin:0 0 10px}.sub{text-align:center;color:#686d7d;line-height:1.5}.who{margin:22px 0;padding:14px;border:1px solid #e6e8f0;border-radius:14px;background:#fafbff;font-size:14px}ul{padding-left:22px;line-height:1.6;color:#4f5565}li{margin:8px 0}.warning{padding:12px 14px;background:#f5f3ff;border-radius:13px;color:#565080;font-size:13px;line-height:1.5}.actions{display:flex;gap:10px;margin-top:22px}button{flex:1;min-height:48px;border:0;border-radius:13px;font-weight:800;font-size:14px;cursor:pointer}.allow{background:linear-gradient(90deg,#2563ff,#8b5cff);color:#fff}.deny{background:#f0f1f5;color:#383d4c}</style></head><body><main class='card'><img class='logo' src='https://kelosocial.sirv.com/logo.png' alt='Kelo Social'><h1>Autoriser cette application ?</h1><p class='sub'>Vous êtes connecté à Kelo Social. Vérifiez les permissions avant de continuer.</p><div class='who'>Compte connecté : <strong>" + escape(handle || "Compte Kelo Social") + "</strong></div><ul>" + permissions + "</ul><p class='warning'><strong>Vous gardez le contrôle.</strong> L’application ne peut agir qu’avec les permissions accordées. Les actions de publication ne doivent être effectuées qu’à votre demande.</p><form method='post'>" + fields + "<div class='actions'><button class='deny' type='submit' name='consent_action' value='deny'>Refuser</button><button class='allow' type='submit' name='consent_action' value='approve'>Autoriser et continuer</button></div></form></main></body></html>";
+  return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
 function renderLoginPage(
@@ -162,6 +164,37 @@ export async function POST(request: Request) {
   const requestedScope = String(form.get("scope") || "kelo:read kelo:write");
   const factorStep = form.get("factor_step") === "1";
   const authFactorToken = String(form.get("auth_factor_token") || "").trim();
+  const consentAction = String(form.get("consent_action") || "");
+
+  if (consentAction) {
+    try {
+      const raw = request.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith("kelo_mcp_signup="))?.slice("kelo_mcp_signup=".length);
+      const signup = raw ? readMcpSignupChallenge(decodeURIComponent(raw)) : null;
+      if (!signup) return errorPage("Autorisation expirée", "Recommencez la connexion depuis votre application.", 400);
+      if (signup.clientId !== clientId || signup.redirectUri !== redirectUri || signup.codeChallenge !== codeChallenge || signup.state !== state) return errorPage("Demande OAuth invalide", "Les informations d’autorisation ne correspondent plus.", 400);
+      const metadata = await resolveClientMetadata(signup.clientId);
+      validateRedirect(metadata, signup.redirectUri);
+      const callback = new URL(signup.redirectUri);
+      if (consentAction === "deny") {
+        callback.searchParams.set("error", "access_denied");
+        callback.searchParams.set("error_description", "L’utilisateur a refusé l’autorisation Kelo Social.");
+      } else if (consentAction === "approve") {
+        const pdsUrl = extractPdsUrl(await resolveDidDocument(signup.did));
+        const code = createAuthorizationCode({ clientId: signup.clientId, redirectUri: signup.redirectUri, codeChallenge: signup.codeChallenge, scope: signup.scope, did: signup.did, handle: signup.handle, accessJwt: signup.accessJwt, refreshJwt: signup.refreshJwt, pdsUrl });
+        callback.searchParams.set("code", code);
+      } else {
+        return errorPage("Action invalide", "Choisissez Autoriser ou Refuser.", 400);
+      }
+      if (signup.state) callback.searchParams.set("state", signup.state);
+      callback.searchParams.set("iss", publicIssuer(request));
+      const response = NextResponse.redirect(callback, { status: 303 });
+      response.headers.append("Set-Cookie", "kelo_mcp_signup=; Max-Age=0; Path=/api/mcp/oauth/authorize; HttpOnly; Secure; SameSite=Lax");
+      response.headers.append("Set-Cookie", "kelo_mcp_login=; Max-Age=0; Path=/api/mcp/oauth/authorize; HttpOnly; Secure; SameSite=Lax");
+      return response;
+    } catch (error) {
+      return errorPage("Autorisation Kelo Social impossible", error instanceof Error ? error.message : "Erreur OAuth", 400);
+    }
+  }
 
   try {
     const metadata = await resolveClientMetadata(clientId);
@@ -223,12 +256,19 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    const code = createAuthorizationCode({ clientId, redirectUri, codeChallenge, scope, ...user });
-    const callback = new URL(redirectUri);
-    callback.searchParams.set("code", code);
-    if (state) callback.searchParams.set("state", state);
-    callback.searchParams.set("iss", publicIssuer(request));
-    const response = NextResponse.redirect(callback, { status: 303 });
+    const challenge = createMcpSignupChallenge({
+      clientId, redirectUri, responseType, state, codeChallenge, scope,
+      did: user.did, handle: user.handle, accessJwt: user.accessJwt, refreshJwt: user.refreshJwt,
+    });
+    const authorizeUrl = new URL("/api/mcp/oauth/authorize", request.url);
+    authorizeUrl.searchParams.set("client_id", clientId);
+    authorizeUrl.searchParams.set("redirect_uri", redirectUri);
+    authorizeUrl.searchParams.set("response_type", responseType);
+    authorizeUrl.searchParams.set("state", state);
+    authorizeUrl.searchParams.set("code_challenge", codeChallenge);
+    authorizeUrl.searchParams.set("scope", scope);
+    const response = NextResponse.redirect(authorizeUrl, { status: 303 });
+    response.headers.append("Set-Cookie", "kelo_mcp_signup=" + encodeURIComponent(challenge) + "; Max-Age=600; Path=/api/mcp/oauth/authorize; HttpOnly; Secure; SameSite=Lax");
     response.headers.append("Set-Cookie", "kelo_mcp_login=; Max-Age=0; Path=/api/mcp/oauth/authorize; HttpOnly; Secure; SameSite=Lax");
     return response;
   } catch (error) {
