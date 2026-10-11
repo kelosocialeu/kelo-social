@@ -52,7 +52,7 @@ export default function LandingPage() {
         <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Link href="/" aria-label="Kelo Social" className="shrink-0">
             <span className="inline-flex rounded-2xl p-1 transition-transform duration-200 hover:scale-105">
-              <img src={LOGO} alt="Kelo Social" width={150} height={36} className="h-6 w-auto rounded-lg sm:h-9 sm:rounded-xl" />
+              <img src={LOGO} alt="Kelo Social" width={190} height={46} className="h-8 w-auto rounded-xl sm:h-11 sm:rounded-2xl" />
             </span>
           </Link>
           <nav className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
