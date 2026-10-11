@@ -1,4 +1,6 @@
 import { createHmac, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes, createHash } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { createAtpAgent } from "@/lib/atproto/client";
 import { discoverAccount, extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
 
@@ -86,11 +88,53 @@ export function protectedResourceMetadata(request: Request) { const base = mcpPu
 export function authorizationServerMetadata(request: Request) { const base = mcpPublicOrigin(request); return { issuer: base, authorization_endpoint: base + "/api/mcp/oauth/authorize", token_endpoint: base + "/api/mcp/oauth/token", response_types_supported: ["code"], grant_types_supported: ["authorization_code", "refresh_token"], code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none"], scopes_supported: DEFAULT_SCOPES, client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true, registration_endpoint: base + "/api/mcp/oauth/register", logo_uri: "https://kelosocial.sirv.com/logo.png" }; }
 export function encodeClientMetadata(metadata: ClientMetadata) { return signPayload({ kind: "client", exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365 * 5, metadata }); }
 export function decodeClientMetadata(clientId: string): ClientMetadata | null { const payload = readSigned<any>(clientId); return payload?.kind === "client" ? payload.metadata as ClientMetadata : null; }
+function isPublicIPv4(address: string) {
+  const parts = address.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
+  const [a, b, c] = parts;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && (b === 168 || (b === 0 && c === 0))) return false;
+  if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
+  if (a === 203 && b === 0 && c === 113) return false;
+  if (a === 255) return false;
+  return true;
+}
+
+function isPublicIPv6(address: string) {
+  const ip = address.toLowerCase().split("%")[0];
+  if (ip === "::" || ip === "::1" || ip.startsWith("fc") || ip.startsWith("fd") ||
+      /^fe[89ab]/.test(ip) || ip.startsWith("ff") || ip.startsWith("2001:db8:")) return false;
+  // IPv4-mapped IPv6 addresses are rejected to avoid bypassing IPv4 range checks.
+  if (ip.startsWith("::ffff:")) return false;
+  return true;
+}
+
+async function assertPublicMetadataUrl(value: string) {
+  let url: URL;
+  try { url = new URL(value); } catch { throw new Error("URL des métadonnées client invalide."); }
+  if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443") ||
+      !url.hostname || url.hostname.endsWith(".") || isIP(url.hostname) ||
+      /^(localhost|.*\.(local|localhost|internal|test|invalid))$/i.test(url.hostname)) {
+    throw new Error("Les métadonnées OAuth doivent être hébergées sur un domaine HTTPS public.");
+  }
+  let addresses: Array<{ address: string; family: number }>;
+  try { addresses = await lookup(url.hostname, { all: true, verbatim: true }); }
+  catch { throw new Error("Le domaine des métadonnées OAuth ne peut pas être résolu."); }
+  if (!addresses.length || addresses.some(({ address, family }) =>
+    family === 4 ? !isPublicIPv4(address) : family === 6 ? !isPublicIPv6(address) : true
+  )) {
+    throw new Error("Le domaine des métadonnées OAuth pointe vers une adresse réseau non publique.");
+  }
+}
+
 export async function resolveClientMetadata(clientId: string): Promise<ClientMetadata> {
   const local = decodeClientMetadata(clientId);
   if (local) return local;
-  if (!/^https:\/\/[^\s]+$/.test(clientId)) throw new Error("client_id invalide.");
-  const response = await fetch(clientId, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+  await assertPublicMetadataUrl(clientId);
+  const response = await fetch(clientId, { headers: { Accept: "application/json" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error("Impossible de récupérer les métadonnées du client MCP.");
   const metadata = await response.json() as ClientMetadata;
   if (!Array.isArray(metadata.redirect_uris) || !metadata.redirect_uris.length) throw new Error("Le client MCP ne déclare aucune redirect_uri.");
@@ -99,7 +143,9 @@ export async function resolveClientMetadata(clientId: string): Promise<ClientMet
 export function validateRedirect(metadata: ClientMetadata, redirectUri: string) {
   if (!metadata.redirect_uris.includes(redirectUri)) throw new Error("redirect_uri non autorisée pour ce client MCP.");
   const url = new URL(redirectUri);
-  if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1") throw new Error("La redirect_uri doit utiliser HTTPS.");
+  if (url.username || url.password || url.hash) throw new Error("La redirect_uri ne peut contenir ni identifiants ni fragment.");
+  const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) throw new Error("La redirect_uri doit utiliser HTTPS, sauf sur une adresse de boucle locale.");
 }
 export function createAuthorizationCode(input: { clientId:string; redirectUri:string; codeChallenge:string; scope:string; accessJwt:string; refreshJwt:string; did:string; handle:string; pdsUrl:string; }) { return signPayload({ kind:"code", exp:Math.floor(Date.now()/1000)+300, ...input }); }
 export function readAuthorizationCode(code: string) { const payload = readSigned<any>(code); return payload?.kind === "code" ? payload : null; }
