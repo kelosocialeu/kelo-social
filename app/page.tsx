@@ -11,7 +11,7 @@ const LOGO = "https://kelosocial.sirv.com/logo.png";
 export default function LandingPage() {
   const router = useRouter();
   const { session, checked } = useAuthContext();
-  const { t, locale } = useTranslation();
+  const { t, locale, setLanguage } = useTranslation();
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -48,25 +48,37 @@ export default function LandingPage() {
   return (
     <main className={`relative min-h-screen overflow-hidden transition-colors duration-300 ${dark ? "bg-[#09091A] text-white" : "bg-[#F8F9FF] text-gray-950"}`}>
       <div className="pointer-events-none fixed inset-0 -z-0 overflow-hidden"><div className="absolute -left-32 top-24 h-80 w-80 rounded-full bg-[#2563FF]/10 blur-3xl animate-[float_10s_ease-in-out_infinite]" /><div className="absolute right-[-10rem] top-1/3 h-96 w-96 rounded-full bg-[#8B5CFF]/10 blur-3xl animate-[float_12s_ease-in-out_infinite_reverse]" /><div className="absolute left-1/3 bottom-[-10rem] h-80 w-80 rounded-full bg-[#EC4899]/8 blur-3xl animate-[float_14s_ease-in-out_infinite]" /></div>
-      <header className={`border-b backdrop-blur-xl transition-colors duration-300 ${dark ? "border-white/10 bg-[#09091A]/80" : "border-white/70 bg-white/75 shadow-sm"}`}>
-        <div className="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-3 px-4">
+      <header className={`sticky top-0 z-50 border-b backdrop-blur-xl transition-colors duration-300 ${dark ? "border-white/10 bg-[#09091A]/90" : "border-white/70 bg-white/90 shadow-sm"}`}>
+        <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Link href="/" aria-label="Kelo Social" className="shrink-0">
             <span className="inline-flex rounded-2xl p-1 transition-transform duration-200 hover:scale-105">
               <img src={LOGO} alt="Kelo Social" width={150} height={36} className="h-9 w-auto rounded-xl" />
             </span>
           </Link>
-          <nav className="flex items-center gap-1">
+          <nav className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
+            <label className={`inline-flex h-9 max-w-[7.5rem] items-center gap-1.5 rounded-xl border px-2 sm:max-w-[10rem] sm:px-3 ${dark ? "border-white/10 bg-white/5 text-white" : "border-[#DDE0F2] bg-white text-gray-700"}`}>
+              <span aria-hidden="true" className="shrink-0 text-base">◎</span>
+              <span className="sr-only">Langue de l’interface</span>
+              <select
+                aria-label="Langue de l’interface"
+                value={locale}
+                onChange={(event) => { void setLanguage(event.target.value); }}
+                className={`min-w-0 w-full cursor-pointer appearance-none truncate bg-transparent text-xs font-bold outline-none ${dark ? "text-white" : "text-gray-700"}`}
+              >
+                <option value="af">Afrikaans</option><option value="am">አማርኛ</option><option value="ar">العربية</option><option value="az">Azərbaycanca</option><option value="bg">Български</option><option value="bn">বাংলা</option><option value="bs">Bosanski</option><option value="ca">Català</option><option value="cs">Čeština</option><option value="da">Dansk</option><option value="de">Deutsch</option><option value="el">Ελληνικά</option><option value="en">English</option><option value="es">Español</option><option value="et">Eesti</option><option value="fa">فارسی</option><option value="fi">Suomi</option><option value="fil">Filipino</option><option value="fr">Français</option><option value="gu">ગુજરાતી</option><option value="ha">Hausa</option><option value="he">עברית</option><option value="hi">हिन्दी</option><option value="hr">Hrvatski</option><option value="hu">Magyar</option><option value="hy">Հայերեն</option><option value="id">Bahasa Indonesia</option><option value="ig">Igbo</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="jv">Basa Jawa</option><option value="ka">ქართული</option><option value="kk">Қазақша</option><option value="km">ខ្មែរ</option><option value="kn">ಕನ್ನಡ</option><option value="ko">한국어</option><option value="ky">Кыргызча</option><option value="lo">ລາວ</option><option value="lt">Lietuvių</option><option value="lv">Latviešu</option><option value="mg">Malagasy</option><option value="mk">Македонски</option><option value="ml">മലയാളം</option><option value="mn">Монгол</option><option value="mr">मराठी</option><option value="ms">Bahasa Melayu</option><option value="my">မြန်မာ</option><option value="ne">नेपाली</option><option value="nl">Nederlands</option><option value="no">Norsk</option><option value="or">ଓଡ଼ିଆ</option><option value="pa">ਪੰਜਾਬੀ</option><option value="pl">Polski</option><option value="pt">Português</option><option value="ro">Română</option><option value="ru">Русский</option><option value="rw">Kinyarwanda</option><option value="si">සිංහල</option><option value="sk">Slovenčina</option><option value="sl">Slovenščina</option><option value="so">Soomaali</option><option value="sq">Shqip</option><option value="sr">Српски</option><option value="su">Basa Sunda</option><option value="sv">Svenska</option><option value="sw">Kiswahili</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="tg">Тоҷикӣ</option><option value="th">ไทย</option><option value="tk">Türkmençe</option><option value="tr">Türkçe</option><option value="uk">Українська</option><option value="ur">اردو</option><option value="uz">Oʻzbekcha</option><option value="vi">Tiếng Việt</option><option value="xh">isiXhosa</option><option value="yo">Yorùbá</option><option value="zh-CN">简体中文</option><option value="zu">isiZulu</option>
+              </select>
+            </label>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={dark ? "Passer au mode clair" : "Passer au mode sombre"}
-              className={`inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${dark ? "border-white/10 bg-white/5 text-white hover:bg-white/10" : "border-[#DDE0F2] bg-white text-gray-700 hover:bg-[#F5F3FF]"}`}
+              className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border px-2.5 sm:px-3 text-xs font-bold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${dark ? "border-white/10 bg-white/5 text-white hover:bg-white/10" : "border-[#DDE0F2] bg-white text-gray-700 hover:bg-[#F5F3FF]"}`}
             >
               <span className="text-sm">{dark ? "☀" : "☾"}</span>
-              <span>{dark ? "Clair" : "Sombre"}</span>
+              <span className="hidden sm:inline">{dark ? "Clair" : "Sombre"}</span>
             </button>
-            <Link href="/login" className={`rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${dark ? "text-gray-200 hover:bg-gray-800" : "text-gray-700 hover:bg-gray-100"}`}>{t("auth.login.submit", "Se connecter")}</Link>
-            <Link href="/signup" className="rounded-xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-3 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">{t("auth.login.createAccount", "Créer un compte")}</Link>
+            <Link href="/login" className={`hidden rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors sm:inline-flex ${dark ? "text-gray-200 hover:bg-gray-800" : "text-gray-700 hover:bg-gray-100"}`}>{t("auth.login.submit", "Se connecter")}</Link>
+            <Link href="/signup" className="inline-flex shrink-0 items-center rounded-xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-3 py-2 text-xs font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:px-4 sm:text-sm">{t("landing.hero.join", "Rejoindre Kelo Social")}</Link>
           </nav>
         </div>
       </header>
@@ -324,26 +336,38 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className={`overflow-hidden border-y py-5 ${dark ? "border-white/10 bg-white/[0.03]" : "border-[#E8EAF5] bg-white"}`}>
-        <div className={`flex min-w-max animate-[marquee_22s_linear_infinite] gap-10 text-xs font-bold uppercase tracking-[0.2em] ${dark ? "text-gray-500" : "text-gray-400"}`}>
+      <section aria-label="Kelo Social et les technologies ouvertes" className={`overflow-hidden border-y py-6 sm:py-7 ${dark ? "border-white/10 bg-white/[0.04]" : "border-[#E8EAF5] bg-white"}`}>
+        <div className={`flex min-w-max animate-[marquee_22s_linear_infinite] gap-10 text-sm font-extrabold uppercase tracking-[0.16em] sm:text-base ${dark ? "text-gray-200" : "text-[#45416F]"}`}>
           <span>KELO SOCIAL</span><span>✦</span><span>KELO ID</span><span>✦</span><span>AT PROTOCOL</span><span>✦</span><span>RÉSEAU SOCIAL OUVERT</span><span>✦</span><span>KELO SOCIAL</span><span>✦</span><span>KELO ID</span><span>✦</span><span>AT PROTOCOL</span>
         </div>
       </section>
 
-      <footer className={`border-t transition-colors duration-300 ${dark ? "border-gray-800" : "border-gray-100"}`}>
-        <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6">
-          <div>
-            <img src={LOGO} alt="Kelo Social" width={125} height={30} className="h-7 w-auto rounded-lg" loading="lazy" />
-            <p className={`mt-1 text-xs ${dark ? "text-gray-400" : "text-gray-500"}`}>{t("landing.footer.tagline", "Un réseau social ouvert, coloré et construit autour d’AT Protocol.")}</p>
+      <section className="px-4 py-12 sm:py-16">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#EC4899] p-[1px] shadow-[0_20px_60px_rgba(109,93,251,.2)]">
+          <div className={`flex flex-col items-start justify-between gap-6 rounded-[calc(2rem-1px)] px-6 py-8 sm:flex-row sm:items-center sm:px-10 sm:py-10 ${dark ? "bg-[#0C0C1D]" : "bg-white"}`}>
+            <div className="max-w-2xl">
+              <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8B5CFF]">KELO SOCIAL</p>
+              <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{t("landing.hero.title", "Le réseau social qui vous permet de")} <span className="bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#EC4899] bg-clip-text text-transparent">{t("landing.hero.emphasis", "reprendre le contrôle de votre expérience.")}</span></h2>
+            </div>
+            <Link href="/signup" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-6 font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl">{t("landing.hero.join", "Rejoindre Kelo Social")} <span className="ml-2">→</span></Link>
           </div>
-          <nav className={`flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold ${dark ? "text-gray-400" : "text-gray-500"}`}>
+        </div>
+      </section>
+
+      <footer className={`border-t transition-colors duration-300 ${dark ? "border-gray-800" : "border-gray-200"}`}>
+        <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:py-10">
+          <div>
+            <img src={LOGO} alt="Kelo Social" width={150} height={36} className="h-9 w-auto rounded-xl" loading="lazy" />
+            <p className={`mt-2 text-sm ${dark ? "text-gray-300" : "text-gray-700"}`}>{t("landing.footer.tagline", "Un réseau social ouvert, coloré et construit autour d’AT Protocol.")}</p>
+          </div>
+          <nav className={`flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold ${dark ? "text-gray-300" : "text-gray-700"}`}>
             <Link href="/legal-notice">Mentions légales</Link>
             <Link href="/terms">{t("landing.footer.terms", "Conditions générales")}</Link>
             <Link href="/privacy">{t("landing.footer.privacy", "Confidentialité")}</Link>
             <Link href="/cookies">Cookies</Link>
             <Link href="/community-rules">{t("landing.footer.rules", "Règles et modération")}</Link>
           </nav>
-          <div className={`flex flex-wrap justify-between gap-2 border-t pt-3 text-xs ${dark ? "border-gray-800 text-gray-500" : "border-gray-100 text-gray-400"}`}>
+          <div className={`flex flex-wrap justify-between gap-2 border-t pt-4 text-sm font-medium ${dark ? "border-gray-800 text-gray-300" : "border-gray-200 text-gray-700"}`}>
             <span>© 2026 Kelo Social</span><span>{locale} · {t("landing.betaShort", "Version bêta").replace(/version\s+b[eé]ta/i, "Version bêta")}</span>
           </div>
         </div>
