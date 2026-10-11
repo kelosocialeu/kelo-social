@@ -258,6 +258,7 @@ export async function POST(request: Request) {
           password,
           clientId,
           redirectUri,
+          responseType,
           scope,
           codeChallenge,
           state,
