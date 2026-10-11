@@ -52,12 +52,12 @@ export default function LandingPage() {
         <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4">
           <Link href="/" aria-label="Kelo Social" className="shrink-0">
             <span className="inline-flex rounded-2xl p-1 transition-transform duration-200 hover:scale-105">
-              <img src={LOGO} alt="Kelo Social" width={150} height={36} className="h-9 w-auto rounded-xl" />
+              <img src={LOGO} alt="Kelo Social" width={150} height={36} className="h-6 w-auto rounded-lg sm:h-9 sm:rounded-xl" />
             </span>
           </Link>
           <nav className="flex min-w-0 items-center justify-end gap-1.5 sm:gap-2">
-            <label className={`inline-flex h-9 max-w-[7.5rem] items-center gap-1.5 rounded-xl border px-2 sm:max-w-[10rem] sm:px-3 ${dark ? "border-white/10 bg-white/5 text-white" : "border-[#DDE0F2] bg-white text-gray-700"}`}>
-              <span aria-hidden="true" className="shrink-0 text-base">◎</span>
+            <label className={`inline-flex h-9 max-w-[4.25rem] items-center gap-1 rounded-lg border px-1.5 sm:h-9 sm:max-w-[10rem] sm:gap-1.5 sm:rounded-xl sm:px-3 ${dark ? "border-white/10 bg-white/5 text-white" : "border-[#DDE0F2] bg-white text-gray-700"}`}>
+              <span aria-hidden="true" className="shrink-0 text-sm sm:text-base">🌐</span>
               <span className="sr-only">Langue de l’interface</span>
               <select
                 aria-label="Langue de l’interface"
@@ -78,7 +78,7 @@ export default function LandingPage() {
               <span className="hidden sm:inline">{dark ? "Clair" : "Sombre"}</span>
             </button>
             <Link href="/login" className={`hidden rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors sm:inline-flex ${dark ? "text-gray-200 hover:bg-gray-800" : "text-gray-700 hover:bg-gray-100"}`}>{t("auth.login.submit", "Se connecter")}</Link>
-            <Link href="/signup" className="inline-flex shrink-0 items-center rounded-xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-3 py-2 text-xs font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:px-4 sm:text-sm">{t("landing.hero.join", "Rejoindre Kelo Social")}</Link>
+            <Link href="/signup" className="inline-flex shrink-0 items-center rounded-xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-2.5 py-2 text-[11px] font-bold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg sm:px-4 sm:text-sm">{t("landing.hero.join", "Rejoindre Kelo Social")}</Link>
           </nav>
         </div>
       </header>
