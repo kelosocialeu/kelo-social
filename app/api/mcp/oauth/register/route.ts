@@ -16,7 +16,7 @@ export async function POST(request: Request) {
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
       token_endpoint_auth_method: "none",
-      scope: typeof body.scope === "string" ? [...new Set(body.scope.split(/\\s+/).filter((item: string) => item === "kelo:read" || item === "kelo:write"))].join(" ") : "kelo:read kelo:write",
+      scope: typeof body.scope === "string" ? [...new Set(body.scope.split(/\\s+/).filter((item: string) => item === "kelo:read" || item === "kelo:write"))].join(" ") || "kelo:read" : "kelo:read kelo:write",
     };
     return NextResponse.json({
       ...metadata,
