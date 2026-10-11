@@ -20,6 +20,7 @@ import { createPost, deleteOwnPost } from "@/lib/atproto/posts";
 import { getStoredSession } from "@/services/auth.service";
 import AlgorithmChoiceModal from "@/components/feed/AlgorithmChoiceModal";
 import { getSavedKeloAlgorithm, isKeloAlgorithmLevel, saveKeloAlgorithm, type KeloAlgorithmLevel } from "@/lib/kelo-algorithm-preference";
+import { rankKeloFeed } from "@/lib/kelo-algorithm";
 import { searchNetworkPosts, searchNetworkActors } from "@/lib/atproto/search";
 
 type Tab = "pourvous" | "decouvrir";
@@ -134,8 +135,11 @@ export default function FeedPage() {
       return { items: formatFeed(items), cursor: nextCursor };
     }
 
-    const { items, cursor: nextCursor } = await getKeloAlgorithmFeed(algorithmLevel, 25, cursor);
-    return { items: formatFeed(items), cursor: nextCursor };
+    // Récupère un bassin plus large, puis applique les préférences locales
+    // (langues, centres d’intérêt et diversité des auteurs) avant l’affichage.
+    const { items, cursor: nextCursor } = await getKeloAlgorithmFeed(algorithmLevel, 50, cursor);
+    const ranked = await rankKeloFeed(items, cursor);
+    return { items: formatFeed(ranked.items.slice(0, 25)), cursor: nextCursor };
   }, [activeTab, checked, algorithmLevel, algorithmRevision]);
 
   const { items: posts, setItems: setPosts, loading, loadingMore, hasMore, error: feedError, loadMore } = useInfiniteFeed(
