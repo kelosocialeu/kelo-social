@@ -13,3 +13,5 @@ services:
         value: production
       - key: NODE_VERSION
         value: 22.14.0
+      - key: GIPHY_API_KEY
+        sync: false
