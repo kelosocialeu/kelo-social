@@ -76,3 +76,16 @@ body:has(.kelo-landing){background:#fbfaff}.kelo-landing{position:relative;isola
   .settings-mobile-item{padding:0 10px;font-size:11px}
   .settings-content-head{padding-left:13px;padding-right:13px}
 }
+
+
+/* Décorations saisonnières Halloween — discrètes, sans gêner les interactions */
+html.kelo-halloween body::before,
+html.kelo-halloween body::after{position:fixed;z-index:45;pointer-events:none;display:block;font-size:clamp(24px,3vw,38px);line-height:1;filter:drop-shadow(0 3px 8px rgba(30,15,50,.18));opacity:.88}
+html.kelo-halloween body::before{content:"🎃";top:88px;left:12px;animation:keloHalloweenBob 5s ease-in-out infinite}
+html.kelo-halloween body::after{content:"🦇";top:92px;right:14px;animation:keloHalloweenBat 7s ease-in-out infinite}
+html.kelo-halloween body{background-image:radial-gradient(ellipse at 0 0,rgba(249,115,22,.055),transparent 28%),radial-gradient(ellipse at 100% 0,rgba(124,58,237,.055),transparent 30%)}
+html.kelo-halloween .settings-content-head{background-image:linear-gradient(100deg,rgba(249,115,22,.06),rgba(124,58,237,.04))}
+@keyframes keloHalloweenBob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(7px) rotate(5deg)}}
+@keyframes keloHalloweenBat{0%,100%{transform:translateY(0) rotate(4deg)}50%{transform:translateY(-6px) rotate(-6deg)}}
+@media(max-width:767px){html.kelo-halloween body::before{top:auto;bottom:94px;left:8px;font-size:25px}html.kelo-halloween body::after{top:86px;right:8px;font-size:24px}}
+html.kelo-reduce-motion.kelo-halloween body::before,html.kelo-reduce-motion.kelo-halloween body::after{animation:none}
