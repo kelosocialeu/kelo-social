@@ -93,6 +93,22 @@ export function validateRedirect(metadata: ClientMetadata, redirectUri: string) 
 }
 export function createAuthorizationCode(input: { clientId:string; redirectUri:string; codeChallenge:string; scope:string; accessJwt:string; refreshJwt:string; did:string; handle:string; pdsUrl:string; }) { return signPayload({ kind:"code", exp:Math.floor(Date.now()/1000)+300, ...input }); }
 export function readAuthorizationCode(code: string) { const payload = readSigned<any>(code); return payload?.kind === "code" ? payload : null; }
+
+// Défense anti-rejeu locale au processus. Les codes expirent après cinq minutes;
+// le stockage distribué des consommations est un durcissement séparé.
+const consumedAuthorizationCodes = new Map<string, number>();
+export function consumeAuthorizationCode(code: string) {
+  const payload = readAuthorizationCode(code);
+  if (!payload) return null;
+  const now = Math.floor(Date.now() / 1000);
+  for (const [key, expiry] of consumedAuthorizationCodes) {
+    if (expiry < now) consumedAuthorizationCodes.delete(key);
+  }
+  const key = createHash("sha256").update(code).digest("hex");
+  if (consumedAuthorizationCodes.has(key)) return null;
+  consumedAuthorizationCodes.set(key, payload.exp);
+  return payload;
+}
 export function createAccessToken(input: { did:string; handle:string; pdsUrl:string; accessJwt:string; scope:string }) { const now=Math.floor(Date.now()/1000); return signPayload({kind:"access", exp:now+ACCESS_TTL, iat:now, ...input}); }
 export function createRefreshToken(input: { did:string; handle:string; pdsUrl:string; refreshJwt:string; scope:string }) { const now=Math.floor(Date.now()/1000); return signPayload({kind:"refresh", exp:now+REFRESH_TTL, iat:now, ...input}); }
 export function verifyMcpAccessToken(token:string) { const payload=readSigned<any>(token); return payload?.kind==="access" ? payload : null; }
