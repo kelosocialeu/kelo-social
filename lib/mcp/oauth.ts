@@ -15,7 +15,7 @@ function unb64(value: string) { return Buffer.from(value, "base64url").toString(
 function signPayload(payload: Record<string, unknown>) { const body = b64(JSON.stringify(payload)); const signature = createHmac("sha256", secret()).update(body).digest("base64url"); return "kelo_" + body + "." + signature; }
 function readSigned<T extends OAuthClaims>(token: string): T | null { try { if (!token.startsWith("kelo_")) return null; const parts = token.slice(5).split("."); const body = parts[0]; const signature = parts[1]; if (!body || !signature) return null; const expected = createHmac("sha256", secret()).update(body).digest("base64url"); const a = Buffer.from(signature); const b = Buffer.from(expected); if (a.length !== b.length || !timingSafeEqual(a, b)) return null; const payload = JSON.parse(unb64(body)) as T; if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null; return payload; } catch { return null; } }
 function challengeKey() { return createHash("sha256").update(secret()).digest(); }
-export function createMcpLoginChallenge(input: { identifier: string; password: string; clientId: string; redirectUri: string; scope: string; codeChallenge: string; state: string }) {
+export function createMcpLoginChallenge(input: { identifier: string; password: string; clientId: string; redirectUri: string; responseType: string; scope: string; codeChallenge: string; state: string }) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", challengeKey(), iv);
   const payload = { ...input, exp: Math.floor(Date.now() / 1000) + 300 };
@@ -50,7 +50,7 @@ export function readMcpLoginChallenge(value: string) {
     if (!ivRaw || !tagRaw || !bodyRaw) return null;
     const decipher = createDecipheriv("aes-256-gcm", challengeKey(), Buffer.from(ivRaw, "base64url"));
     decipher.setAuthTag(Buffer.from(tagRaw, "base64url"));
-    const payload = JSON.parse(Buffer.concat([decipher.update(Buffer.from(bodyRaw, "base64url")), decipher.final()]).toString("utf8")) as { identifier: string; password: string; clientId: string; redirectUri: string; scope: string; codeChallenge: string; state: string; exp?: number };
+    const payload = JSON.parse(Buffer.concat([decipher.update(Buffer.from(bodyRaw, "base64url")), decipher.final()]).toString("utf8")) as { identifier: string; password: string; clientId: string; redirectUri: string; responseType: string; scope: string; codeChallenge: string; state: string; exp?: number };
     if (!payload.exp || payload.exp < Math.floor(Date.now() / 1000)) return null;
     return payload;
   } catch { return null; }
