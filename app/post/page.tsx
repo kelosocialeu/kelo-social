@@ -132,27 +132,18 @@ function ThreadReply({
       </div>
 
       {hasChildren && (
-        <div className="relative ml-4 border-l border-kelo-border pl-4">
-          {node.replies.map((child, index) => {
-            const isLast = index === node.replies.length - 1;
-
-            return (
+        <div className="relative ml-4 pl-4">
+          {node.replies.length > 1 && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[52px] top-9 bottom-9 w-px bg-kelo-border"
+            />
+          )}
+          {node.replies.map((child) => (
               <div
                 key={child.post.uri}
-                className={`relative ${isLast ? "pb-0" : "pb-1"}`}
+                className="relative"
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-4 top-7 h-px w-4 bg-kelo-border"
-                />
-
-                {isLast && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-5 top-0 bottom-0 w-1 bg-white"
-                  />
-                )}
-
                 <ThreadReply
                   node={child}
                   myDid={myDid}
@@ -165,8 +156,7 @@ function ThreadReply({
                   onDelete={onDelete}
                 />
               </div>
-            );
-          })}
+          ))}
         </div>
       )}
     </div>
@@ -458,24 +448,15 @@ function PostThreadContent() {
               </div>
 
               {threadReplies.length > 0 ? (
-                <div className="relative ml-6 border-l-2 border-kelo-border pl-4">
-                  {threadReplies.map((node, index) => {
-                    const isLast = index === threadReplies.length - 1;
-
-                    return (
+                <div className="relative ml-6 pl-4">
+                  {threadReplies.length > 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-[52px] top-9 bottom-9 w-px bg-kelo-border"
+                    />
+                  )}
+                  {threadReplies.map((node) => (
                       <div key={node.post.uri} className="relative">
-                        <span
-                          aria-hidden="true"
-                          className="absolute -left-4 top-7 h-px w-4 bg-kelo-border"
-                        />
-
-                        {isLast && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute -left-5 top-0 bottom-0 w-1 bg-white"
-                          />
-                        )}
-
                         <ThreadReply
                           node={node}
                           myDid={myDid}
@@ -488,8 +469,7 @@ function PostThreadContent() {
                           onDelete={handleDelete}
                         />
                       </div>
-                    );
-                  })}
+                  ))}
                 </div>
               ) : (
                 <div className="px-6 py-12 text-center">
