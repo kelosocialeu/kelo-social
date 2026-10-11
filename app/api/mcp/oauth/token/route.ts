@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (!codeVerifier) return jsonError("code_verifier manquant.", 400);
     const verifier = createHash("sha256").update(codeVerifier).digest("base64url");
     if (verifier !== claims.codeChallenge) return jsonError("PKCE invalide.", 400);
-    return NextResponse.json(createOAuthAccessTokenResponse(claims, scope));
+    return NextResponse.json(createOAuthAccessTokenResponse(claims, claims.scope || "kelo:read"));
   }
 
   if (grantType === "refresh_token") {
