@@ -18,7 +18,8 @@ export default function PublicLanguageSelector() {
   const { did } = useAuthContext();
   const { locale, setLanguage, t } = useTranslation();
 
-  if (!PUBLIC_ROUTES.has(pathname)) return null;
+  // The landing page has its own language selector in the header next to the theme control.
+  if (pathname === "/" || !PUBLIC_ROUTES.has(pathname)) return null;
 
   const currentPrefs = getKeloContentPreferences(did);
   const selected = currentPrefs.interfaceLanguage === "auto"
