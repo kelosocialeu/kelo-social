@@ -32,9 +32,6 @@ function robotRecordKey(did: string) {
   return normalizeDid(did).replace(/[^a-z0-9._~-]/g, "_");
 }
 
-function normalizeHandle(value: string) { return value.trim().replace(/^@/, "").toLowerCase(); }
-
-function normalizeDid(value: string) { return value.trim().toLowerCase(); }
 
 async function authenticateCentralRepo() {
   if (!CERTIFICATION_REPO_APP_PASSWORD) {
