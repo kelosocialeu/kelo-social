@@ -5,6 +5,7 @@ export type KeloAlgorithmLevel = "very-low" | "medium" | "medium-addictive" | "a
 type FeedItem = {
   post?: {
     uri?: string;
+    author?: { did?: string; handle?: string };
     record?: {
       text?: string;
       langs?: string[];
@@ -16,11 +17,17 @@ type FeedItem = {
   };
 };
 
-const LEVELS: Record<KeloAlgorithmLevel, { interest: number; language: number; engagement: number; freshness: number; exploration: number }> = {
-  "very-low": { interest: 5, language: 4, engagement: 1, freshness: 2, exploration: 4 },
-  medium: { interest: 7, language: 5, engagement: 2, freshness: 3, exploration: 3 },
-  "medium-addictive": { interest: 9, language: 6, engagement: 3, freshness: 4, exploration: 2 },
-  addictive: { interest: 10, language: 7, engagement: 4, freshness: 5, exploration: 1 },
+const LEVELS: Record<KeloAlgorithmLevel, {
+  interest: number;
+  language: number;
+  engagement: number;
+  freshness: number;
+  exploration: number;
+}> = {
+  "very-low": { interest: 5, language: 4, engagement: 1, freshness: 2, exploration: 5 },
+  medium: { interest: 7, language: 5, engagement: 2, freshness: 3, exploration: 4 },
+  "medium-addictive": { interest: 9, language: 6, engagement: 3, freshness: 4, exploration: 3 },
+  addictive: { interest: 10, language: 7, engagement: 3, freshness: 5, exploration: 2 },
 };
 
 const INTEREST_KEYWORDS: Record<string, string[]> = {
@@ -54,7 +61,7 @@ function getSessionMinutes(): number {
   const key = "kelo-algorithm-session-start";
   const now = Date.now();
   const saved = Number(window.localStorage.getItem(key) || 0);
-  if (!saved || now - saved > 12 * 60 * 60 * 1000) {
+  if (!Number.isFinite(saved) || saved <= 0 || now - saved > 12 * 60 * 60 * 1000 || saved > now) {
     window.localStorage.setItem(key, String(now));
     return 0;
   }
@@ -66,22 +73,70 @@ function normalize(value: string) {
 }
 
 function scoreInterest(text: string, interests: string[]) {
-  if (!interests.length) return 0;
+  if (!interests.length || !text) return 0;
   const normalized = normalize(text);
   return interests.reduce((score, interest) => {
     const keywords = INTEREST_KEYWORDS[interest] || [interest];
-    return score + (keywords.some((keyword) => normalized.includes(normalize(keyword))) ? 1 : 0);
+    const matched = keywords.some((keyword) => {
+      const normalizedKeyword = normalize(keyword).trim();
+      if (!normalizedKeyword) return false;
+      if (normalizedKeyword.includes(" ")) return normalized.includes(normalizedKeyword);
+      if (normalizedKeyword.length <= 3) {
+        return new RegExp(`(^|[^a-z0-9])${normalizedKeyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(normalized);
+      }
+      return normalized.includes(normalizedKeyword);
+    });
+    return score + (matched ? 1 : 0);
   }, 0);
 }
 
-function scoreLanguage(record: any, prefs: KeloContentPreferences) {
-  const langs = Array.isArray(record?.langs) ? record.langs.map((v: unknown) => String(v).toLowerCase()) : [];
+function scoreLanguage(record: FeedItem["post"] extends infer P ? any : never, prefs: KeloContentPreferences) {
+  const langs = Array.isArray(record?.langs)
+    ? record.langs.map((value: unknown) => String(value).toLowerCase())
+    : [];
   const preferred = [
     ...(prefs.postLanguages || []),
     prefs.interfaceLanguage !== "auto" ? prefs.interfaceLanguage : "",
-  ].filter(Boolean).map((v) => String(v).toLowerCase());
+  ].filter(Boolean).map((value) => String(value).toLowerCase());
   if (!preferred.length || !langs.length) return 0;
-  return langs.some((lang: string) => preferred.some((wanted) => lang === wanted || lang.startsWith(wanted.split("-")[0]))) ? 1 : 0;
+  return langs.some((lang: string) =>
+    preferred.some((wanted) => lang === wanted || lang.split("-")[0] === wanted.split("-")[0])
+  ) ? 1 : 0;
+}
+
+function stableFraction(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) / 4294967295;
+}
+
+function diversifyByAuthor<T extends { item: FeedItem; score: number }>(ranked: T[], maxConsecutive = 2): T[] {
+  const remaining = [...ranked];
+  const result: T[] = [];
+  let lastAuthor = "";
+  let consecutive = 0;
+
+  while (remaining.length) {
+    let index = remaining.findIndex(({ item }) => {
+      const author = item.post?.author?.did || item.post?.author?.handle || "";
+      return !author || author !== lastAuthor || consecutive < maxConsecutive;
+    });
+    if (index < 0) index = 0;
+
+    const [next] = remaining.splice(index, 1);
+    const author = next.item.post?.author?.did || next.item.post?.author?.handle || "";
+    if (author && author === lastAuthor) consecutive += 1;
+    else {
+      lastAuthor = author;
+      consecutive = author ? 1 : 0;
+    }
+    result.push(next);
+  }
+
+  return result;
 }
 
 export async function rankKeloFeed(items: FeedItem[], cursor?: string) {
@@ -89,23 +144,25 @@ export async function rankKeloFeed(items: FeedItem[], cursor?: string) {
   const level = getLevel();
   const weights = LEVELS[level];
   const sessionMinutes = getSessionMinutes();
-  const refreshSeed = !cursor ? Math.floor(Math.random() * 1_000_000) : 0;
 
-  const ranked = items.map((item, index) => {
-    const record = item.post?.record || {};
+  const ranked = items.map((item) => {
+    const post = item.post || {};
+    const record = post.record || {};
     const text = String(record.text || "");
     const interestMatches = scoreInterest(text, prefs.interests);
     const languageMatch = scoreLanguage(record, prefs);
     const engagement = Math.log1p(
-      Number(item.post?.likeCount || 0) +
-      Number(item.post?.repostCount || 0) * 2 +
-      Number(item.post?.replyCount || 0) * 1.5
+      Math.max(0, Number(post.likeCount || 0)) +
+      Math.max(0, Number(post.repostCount || 0)) * 2 +
+      Math.max(0, Number(post.replyCount || 0)) * 1.5
     );
-    const ageHours = Math.max(0, (Date.now() - new Date(record.createdAt || Date.now()).getTime()) / 3600000);
+
+    const parsedDate = record.createdAt ? new Date(record.createdAt).getTime() : Date.now();
+    const validDate = Number.isFinite(parsedDate) && parsedDate > 0 ? parsedDate : Date.now();
+    const ageHours = Math.max(0, (Date.now() - validDate) / 3600000);
     const freshness = 1 / (1 + ageHours);
-    const recentBoost = ageHours <= 12 ? (13 - ageHours) * (1.5 + weights.freshness * 0.35) : 0;
-    const exploration = ((index * 17 + text.length * 13) % 100) / 100;
-    const refreshJitter = refreshSeed ? (((index * 31 + text.length * 7 + refreshSeed) % 1000) / 1000) * 4 : 0;
+    const recentBoost = ageHours <= 12 ? (13 - ageHours) * (1.2 + weights.freshness * 0.22) : 0;
+    const exploration = stableFraction(post.uri || `${post.author?.did || post.author?.handle || "unknown"}:${text}`);
 
     let score =
       interestMatches * weights.interest +
@@ -113,21 +170,18 @@ export async function rankKeloFeed(items: FeedItem[], cursor?: string) {
       engagement * weights.engagement +
       freshness * weights.freshness +
       recentBoost +
-      exploration * weights.exploration +
-      refreshJitter;
+      exploration * weights.exploration;
 
-    // Les niveaux restent pilotés par l'utilisateur. Après la durée indicative,
-    // on augmente progressivement la diversité au lieu de chercher à prolonger
-    // artificiellement la session.
+    // Après la durée indicative, le fil favorise plus de découverte et moins de répétition.
     const targetMinutes = level === "very-low" ? 30 : level === "medium" ? 60 : level === "medium-addictive" ? 120 : Infinity;
     if (sessionMinutes > targetMinutes && Number.isFinite(targetMinutes)) {
-      score += exploration * 4;
-      score -= interestMatches * 1.5;
+      score += exploration * 5;
+      score -= interestMatches * 1.25;
     }
 
     return { item, score };
   });
 
   ranked.sort((a, b) => b.score - a.score);
-  return { items: ranked.map(({ item }) => item), cursor };
+  return { items: diversifyByAuthor(ranked).map(({ item }) => item), cursor };
 }
