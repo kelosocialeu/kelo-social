@@ -199,7 +199,8 @@ export default function LandingPage() {
                     {index === 1 && <span className="inline-flex w-fit rounded-full bg-[#8B5CFF]/15 px-2 py-1 text-[10px] font-extrabold text-[#8B5CFF]">Niveau par défaut</span>}
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${dark ? "bg-white/10 text-white" : "bg-[#F1F0FF] text-[#51468B]"}`}>{duration}</span>
-                </div>                <h3 className="mt-4 text-xl font-black">{title}</h3>
+                </div>
+                <h3 className="mt-4 text-xl font-black">{title}</h3>
                 <p className={`mt-1 text-xs font-bold uppercase tracking-wide ${dark ? "text-gray-400" : "text-[#6D5DFB]"}`}>{label}</p>
                 <p className={`mt-3 max-w-[34ch] text-[0.9375rem] leading-7 ${dark ? "text-gray-200" : "text-gray-700"}`}>{description}</p>
               </article>
@@ -286,7 +287,6 @@ export default function LandingPage() {
               {t("landing.about.description", "Publiez, échangez et découvrez du contenu dans un espace pensé pour être simple, vivant et personnalisable. Choisissez votre expérience algorithmique et utilisez Kelo ID lorsque vous souhaitez vérifier votre identité.")}
             </p>
           </div>
-        </div>
         </div>
       </section>
 
