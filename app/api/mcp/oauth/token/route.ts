@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authorizationServerMetadata, createOAuthAccessTokenResponse, createAccessToken, createRefreshToken, encodeClientMetadata, readAuthorizationCode, refreshMcpUser, resolveClientMetadata, validateRedirect, verifyMcpRefreshToken } from "@/lib/mcp/oauth";
+import { authorizationServerMetadata, createOAuthAccessTokenResponse, createAccessToken, createRefreshToken, encodeClientMetadata, readAuthorizationCode, consumeAuthorizationCode, refreshMcpUser, resolveClientMetadata, validateRedirect, verifyMcpRefreshToken } from "@/lib/mcp/oauth";
 import { createHash } from "node:crypto";
 
 export const runtime = "nodejs";
@@ -53,7 +53,9 @@ export async function POST(request: Request) {
     if (!codeVerifier) return jsonError("code_verifier manquant.", 400);
     const verifier = createHash("sha256").update(codeVerifier).digest("base64url");
     if (verifier !== claims.codeChallenge) return jsonError("PKCE invalide.", 400);
-    return NextResponse.json(createOAuthAccessTokenResponse(claims, claims.scope || "kelo:read"));
+    const consumed = consumeAuthorizationCode(code);
+    if (!consumed) return jsonError("Code d'autorisation déjà utilisé, invalide ou expiré.", 400);
+    return NextResponse.json(createOAuthAccessTokenResponse(consumed, consumed.scope || "kelo:read"));
   }
 
   if (grantType === "refresh_token") {
