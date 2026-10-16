@@ -122,7 +122,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="relative mx-auto h-[360px] w-full max-w-[560px] sm:h-[430px] lg:h-[460px]" role="img" aria-label="Emplacement réservé à une capture du fil Kelo Social">
+          <div className="relative mx-auto h-[360px] w-full max-w-[560px] sm:h-[430px] lg:h-[460px]" role="img" aria-label="Illustration de l’interface du fil Kelo Social">
             <div className="absolute inset-0 rounded-[3rem] bg-gradient-to-br from-[#2563FF]/15 via-[#8B5CFF]/15 to-[#EC4899]/15 blur-2xl" />
             <div className={`absolute inset-[3%] overflow-hidden rounded-[2rem] border shadow-2xl ${dark ? "border-white/15 bg-[#101022] shadow-black/30" : "border-white/90 bg-white shadow-[#6D5DFB]/15"}`}>
               <div className={`flex h-11 items-center gap-2 border-b px-4 ${dark ? "border-white/10 bg-white/[0.04]" : "border-[#E8EAF5] bg-[#F8F9FF]"}`}>
@@ -314,7 +314,7 @@ export default function LandingPage() {
                   {t("landing.atproto.description", "AT Protocol est une technologie ouverte qui permet à différents services sociaux de communiquer entre eux. Votre identité et vos données sont ainsi pensées pour être plus portables entre les services compatibles.")}
                 </p>
               </div>
-              <div className="relative mx-auto flex min-h-56 w-full max-w-sm items-center justify-center overflow-hidden rounded-[1.75rem] border border-[#8B5CFF]/20 bg-gradient-to-br from-[#2563FF]/[0.06] via-[#8B5CFF]/[0.07] to-[#EC4899]/[0.08] p-5 sm:min-h-64" aria-label="Emplacement réservé au schéma de l’AT Protocol">
+              <div className="relative mx-auto flex min-h-56 w-full max-w-sm items-center justify-center overflow-hidden rounded-[1.75rem] border border-[#8B5CFF]/20 bg-gradient-to-br from-[#2563FF]/[0.06] via-[#8B5CFF]/[0.07] to-[#EC4899]/[0.08] p-5 sm:min-h-64" aria-label="Illustration du fonctionnement ouvert de l’AT Protocol">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.75rem]">
                   <div className="absolute -left-8 -top-8 h-28 w-28 rounded-full border border-[#22D3EE]/25" />
                   <div className="absolute -right-7 -bottom-7 h-32 w-32 rounded-full border border-[#EC4899]/25" />
