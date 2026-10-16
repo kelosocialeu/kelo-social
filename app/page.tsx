@@ -183,22 +183,35 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section aria-label="Informations sur la version Alpha" className={`px-4 py-5 ${dark ? "bg-[#111126]" : "bg-white"}`}>
+        <div className={`mx-auto flex max-w-6xl flex-col gap-3 rounded-2xl border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 ${dark ? "border-[#8B5CFF]/30 bg-[#8B5CFF]/[0.08]" : "border-[#8B5CFF]/20 bg-[#F3F0FF]"}`}>
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563FF] to-[#8B5CFF] text-sm font-black text-white">α</span>
+            <div>
+              <h2 className={`font-extrabold ${dark ? "text-white" : "text-[#30265F]"}`}>Kelo Social est en version Alpha</h2>
+              <p className={`mt-1 text-sm leading-6 ${dark ? "text-gray-300" : "text-gray-700"}`}>La plateforme évolue encore : certaines fonctions et certains affichages peuvent changer. Merci de nous aider à améliorer l’expérience.</p>
+            </div>
+          </div>
+          <a href="mailto:support@kelosocial.eu?subject=Retour%20sur%20Kelo%20Social%20Alpha" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#8B5CFF]/30 bg-white/70 px-4 py-2 text-sm font-bold text-[#51468B] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CFF] dark:bg-white/5 dark:text-white dark:hover:bg-white/10">Envoyer un retour ↗</a>
+        </div>
+      </section>
+
       <section className={`relative overflow-hidden border-y px-4 py-20 sm:py-28 ${dark ? "border-white/10 bg-[#0A0A19]" : "border-[#E8EAF5] bg-[#F8F9FF]"}`}>
         <div className="mx-auto max-w-6xl">
           <div className="max-w-2xl">
             <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#6D5DFB]">Contrôle de l’algorithme</p>
             <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">Vous choisissez votre expérience.</h2>
             <p className={`mt-4 text-base leading-7 ${dark ? "text-gray-300" : "text-gray-600"}`}>
-              Kelo Social vous permet de choisir le niveau d’intervention de l’algorithme dans votre fil. Les détails de chaque niveau peuvent être définis précisément dans vos paramètres.
+              Choisissez le poids des recommandations personnalisées dans votre fil. Les niveaux indiquent une intensité relative, pas une durée d’utilisation garantie. Pendant l’Alpha, le comportement des recommandations peut encore évoluer.
             </p>
           </div>
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ["Très peu", "Environ 30 min/jour", "Recommandations légères", "L’algorithme privilégie la langue et les intérêts de la personne, tout en mélangeant volontairement quelques contenus moins susceptibles de l’intéresser. L’objectif est de proposer une découverte mesurée, puis de laisser progressivement l’utilisateur décrocher.", "from-[#22D3EE] to-[#2563FF]"],
-              ["Moyen", "Environ 1 h/jour", "Recommandations équilibrées", "Le principe reste similaire, avec davantage de personnalisation et de continuité dans les recommandations. L’algorithme cherche à maintenir l’attention autour d’une durée d’environ une heure avant de réduire progressivement son intensité.", "from-[#2563FF] to-[#6D5DFB]"],
-              ["Addictif moyen", "Environ 2 h/jour", "Recommandations renforcées", "La personnalisation devient beaucoup plus soutenue. Le système cherche à prolonger nettement la session, avec davantage de contenus susceptibles de retenir l’attention, autour d’une cible d’environ deux heures.", "from-[#6D5DFB] to-[#EC4899]"],
-              ["Addictif", "Sans limite de durée", "Engagement maximal", "Le niveau le plus intense vise à maximiser la durée passée sur Kelo Social en adaptant continuellement les recommandations aux signaux d’engagement. Il est conçu pour une utilisation sans objectif de durée maximale.", "from-[#EC4899] to-[#F59E0B]"],
+              ["Très peu", "Personnalisation légère", "Découverte mesurée", "Le fil s’appuie plus discrètement sur vos centres d’intérêt et laisse davantage de place à une diversité de publications.", "from-[#22D3EE] to-[#2563FF]"],
+              ["Moyen", "Personnalisation équilibrée", "Le choix recommandé", "Un équilibre entre les publications de vos abonnements, la découverte et les recommandations personnalisées. C’est le niveau par défaut présenté par Kelo Social.", "from-[#2563FF] to-[#6D5DFB]"],
+              ["Addictif moyen", "Personnalisation renforcée", "Plus de recommandations", "Le fil accorde davantage de poids aux signaux d’intérêt pour proposer plus de contenus personnalisés. Vous gardez la possibilité de modifier ce choix dans les paramètres.", "from-[#6D5DFB] to-[#EC4899]"],
+              ["Addictif", "Personnalisation élevée", "Le niveau le plus intense", "Les recommandations personnalisées occupent une place plus importante dans le fil. Ce réglage ne garantit ni une durée d’utilisation ni un résultat précis.", "from-[#EC4899] to-[#F59E0B]"],
             ].map(([title, duration, label, description, gradient], index) => (
               <article key={title} className={`group relative overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${index === 1 ? (dark ? "border-[#8B5CFF]/70 bg-[#8B5CFF]/[0.09] ring-1 ring-[#8B5CFF]/35" : "border-[#8B5CFF]/60 bg-white ring-1 ring-[#8B5CFF]/20 shadow-[0_12px_35px_rgba(109,93,251,.10)]") : (dark ? "border-white/10 bg-white/[0.04]" : "border-[#E3E5F2] bg-white")}`}>
                 <div className={`mb-5 h-1.5 w-14 rounded-full bg-gradient-to-r ${gradient} transition-all duration-300 group-hover:w-20`} />
