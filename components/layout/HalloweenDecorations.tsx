@@ -29,7 +29,7 @@ function Silhouette({ type }: { type: string }) {
 export default function HalloweenDecorations() {
   const pathname = usePathname();
   const normalizedPath = (pathname || "/").toLowerCase().replace(/\/$/, "") || "/";
-  const isLegalPage = /^(\/terms|\/privacy|\/legal|\/mentions-legales|\/mentions-legales|\/cgu|\/cgv|\/politique-de-confidentialite|\/donnees-personnelles|\/cookies)(\/|$)/.test(normalizedPath);
+  const isLegalPage = /^(\/(terms|privacy|legal|legal-notice|mentions-legales|cgu|cgv|politique-de-confidentialite|donnees-personnelles|cookies|community-rules|verification-policy))(\/|$)/.test(normalizedPath);
 
   // Keep seasonal decorations away from public entry points and legal pages.
   if (normalizedPath === "/" || normalizedPath === "/login" || normalizedPath === "/signup" || normalizedPath === "/avis" || isLegalPage) {
