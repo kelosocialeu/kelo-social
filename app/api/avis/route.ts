@@ -49,7 +49,7 @@ export async function GET() {
 
   try {
     const response = await fetch(
-      `${API}/repos/${REPO}/issues?state=all&labels=kelo-feedback&per_page=50&sort=created&direction=desc`,
+      `${API}/repos/${REPO}/issues?state=all&per_page=100&sort=created&direction=desc`,
       { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(10000) }
     );
     if (!response.ok) {
@@ -59,7 +59,7 @@ export async function GET() {
 
     const issues = (await response.json()) as GitHubIssue[];
     const reviews = await Promise.all(
-      issues.filter((issue) => !issue.pull_request).map(async (issue) => {
+      issues.filter((issue) => !issue.pull_request && issue.title.startsWith("Avis Kelo Social —")).map(async (issue) => {
         const commentsResponse = await fetch(
           `${API}/repos/${REPO}/issues/${issue.number}/comments?per_page=100`,
           { headers: headers(), cache: "no-store", signal: AbortSignal.timeout(10000) }
@@ -155,7 +155,6 @@ export async function POST(request: Request) {
           "",
           "_Avis envoyé sans création de compte. Ne pas ajouter d'informations personnelles sensibles._",
         ].join("\n"),
-        labels: ["kelo-feedback"],
       }),
       signal: AbortSignal.timeout(10000),
     });
