@@ -31,7 +31,7 @@ export default function HalloweenDecorations() {
 
   // Keep seasonal decorations away from public entry points so the first
   // impression and authentication flows stay clean and professional.
-  if (pathname === "/" || pathname === "/login" || pathname === "/signup") {
+  if (pathname === "/" || pathname === "/login" || pathname === "/signup" || pathname === "/avis") {
     return null;
   }
 
