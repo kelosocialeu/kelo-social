@@ -94,7 +94,7 @@ export default function LandingPage() {
           <div className="relative z-10 text-center lg:text-left">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#8B5CFF]/20 bg-white/70 px-3 py-1.5 text-xs font-bold text-[#6D5DFB] shadow-sm backdrop-blur dark:bg-white/5">
               <span className="h-2 w-2 rounded-full bg-gradient-to-r from-[#2563FF] to-[#EC4899] animate-pulse" />
-              {t("landing.beta", "Kelo Social · Version bêta").replace(/version\s+b[eé]ta/i, "Version bêta")}
+              {"Kelo Social · Version Alpha"}
             </div>
 
             <h1 className="max-w-3xl text-4xl font-black leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.25rem]">
@@ -328,7 +328,7 @@ export default function LandingPage() {
                     <span className="h-px w-5 bg-gradient-to-r from-[#2563FF] to-[#EC4899]" />
                   </div>
                   <div className="flex min-h-16 items-center justify-center rounded-2xl border border-[#EC4899]/25 bg-white/90 px-2 text-center text-xs font-bold text-[#7A315D] shadow-sm dark:border-[#EC4899]/30 dark:bg-[#17172D] dark:text-gray-100">Service compatible</div>
-                  <div className="col-span-3 mt-1 rounded-xl border border-dashed border-[#8B5CFF]/35 bg-white/70 px-3 py-2 text-center text-xs font-semibold text-[#51468B] dark:bg-[#17172D]/80 dark:text-gray-200">Emplacement réservé au schéma AT Protocol</div>
+                  <div className="col-span-3 mt-1 rounded-xl border border-dashed border-[#8B5CFF]/35 bg-white/70 px-3 py-2 text-center text-xs font-semibold text-[#51468B] dark:bg-[#17172D]/80 dark:text-gray-200">AT Protocol · Un réseau ouvert et interopérable</div>
                 </div>
               </div>
             </div>
@@ -368,7 +368,7 @@ export default function LandingPage() {
             <Link href="/community-rules">{t("landing.footer.rules", "Règles et modération")}</Link>
           </nav>
           <div className={`flex flex-wrap justify-between gap-2 border-t pt-4 text-sm font-medium ${dark ? "border-gray-800 text-gray-300" : "border-gray-200 text-gray-700"}`}>
-            <span>© 2026 Kelo Social</span><span>{locale} · {t("landing.betaShort", "Version bêta").replace(/version\s+b[eé]ta/i, "Version bêta")}</span>
+            <span>© 2026 Kelo Social</span><span>{locale} · {"Version Alpha"}</span>
           </div>
         </div>
       </footer>
