@@ -192,7 +192,7 @@ export default function LandingPage() {
               <p className={`mt-1 text-sm leading-6 ${dark ? "text-gray-300" : "text-gray-700"}`}>La plateforme évolue encore : certaines fonctions et certains affichages peuvent changer. Merci de nous aider à améliorer l’expérience.</p>
             </div>
           </div>
-          <a href="mailto:support@kelosocial.eu?subject=Retour%20sur%20Kelo%20Social%20Alpha" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#8B5CFF]/30 bg-white/70 px-4 py-2 text-sm font-bold text-[#51468B] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CFF] dark:bg-white/5 dark:text-white dark:hover:bg-white/10">Envoyer un retour ↗</a>
+          <Link href="/avis" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#8B5CFF]/30 bg-white/70 px-4 py-2 text-sm font-bold text-[#51468B] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CFF] dark:bg-white/5 dark:text-white dark:hover:bg-white/10">Donner mon avis ↗</Link>
         </div>
       </section>
 
