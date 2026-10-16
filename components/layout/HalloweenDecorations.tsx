@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 const DECORATIONS = [
   { type: "branch", className: "branch branch-left" },
   { type: "branch", className: "branch branch-right" },
@@ -25,6 +27,14 @@ function Silhouette({ type }: { type: string }) {
 }
 
 export default function HalloweenDecorations() {
+  const pathname = usePathname();
+
+  // Keep seasonal decorations away from public entry points so the first
+  // impression and authentication flows stay clean and professional.
+  if (pathname === "/" || pathname === "/login" || pathname === "/signup") {
+    return null;
+  }
+
   return (
     <div className="kelo-halloween-decorations" aria-hidden="true">
       <div className="kelo-halloween-atmosphere">
