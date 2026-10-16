@@ -78,7 +78,7 @@ export async function GET() {
         }
 
         const body = issue.body || "";
-        const match = body.match(/\*\*Avis public\*\*\s*\n([\s\S]*)/);
+        const match = body.match(/\*\*Avis public\*\*\s*\n([\s\S]*?)(?:\n---\n|$)/);
         return {
           id: issue.number,
           title: issue.title.replace(/^Avis Kelo Social\s*[-:—]\s*/i, ""),
