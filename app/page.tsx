@@ -379,6 +379,7 @@ export default function LandingPage() {
             <Link href="/privacy">{t("landing.footer.privacy", "Confidentialité")}</Link>
             <Link href="/cookies">Cookies</Link>
             <Link href="/community-rules">{t("landing.footer.rules", "Règles et modération")}</Link>
+            <Link href="/avis">Avis des utilisateurs</Link>
           </nav>
           <div className={`flex flex-wrap justify-between gap-2 border-t pt-4 text-sm font-medium ${dark ? "border-gray-800 text-gray-300" : "border-gray-200 text-gray-700"}`}>
             <span>© 2026 Kelo Social</span><span>{locale} · {"Version Alpha"}</span>
