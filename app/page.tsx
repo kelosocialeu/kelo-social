@@ -363,6 +363,7 @@ export default function LandingPage() {
               <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{t("landing.hero.title", "Le réseau social qui vous permet de")} <span className="bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#EC4899] bg-clip-text text-transparent">{t("landing.hero.emphasis", "reprendre le contrôle de votre expérience.")}</span></h2>
             </div>
             <Link href="/signup" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-6 font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl">{t("landing.hero.join", "Rejoindre Kelo Social")} <span className="ml-2">→</span></Link>
+            <Link href="/avis" className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl border px-6 font-bold transition-all duration-300 hover:-translate-y-0.5 ${dark ? "border-white/20 text-white hover:bg-white/10" : "border-[#8B5CFF]/30 text-[#6D5DFB] hover:bg-[#8B5CFF]/[0.06]"}`}><span aria-hidden="true">★</span> Donner mon avis</Link>
           </div>
         </div>
       </section>
