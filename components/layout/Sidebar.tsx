@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Search, Bell, MessageCircle, Hash, ListChecks, Rocket, Bookmark,
-  User, Settings, ShieldCheck, BadgeCheck, PenSquare, LogOut, Newspaper, Clapperboard, Gamepad2,
+  User, Settings, ShieldCheck, BadgeCheck, PenSquare, LogOut, Newspaper, Clapperboard, Gamepad2, Heart,
 } from "lucide-react";
 
 import AccountSwitcher from "@/components/layout/AccountSwitcher";
@@ -21,6 +21,7 @@ const NAV_ITEMS = [
   { href: "/feed", key: "nav.home", fallback: "Accueil", icon: Home },
   { href: "/reels", key: "nav.reels", fallback: "Réels", icon: Clapperboard },
   { href: "/games", key: "nav.games", fallback: "Jeux", icon: Gamepad2 },
+  { href: "/donation", key: "nav.donation", fallback: "Faire un don", icon: Heart },
   { href: "/search", key: "nav.explore", fallback: "Explorer", icon: Search },
   { href: "/journal", key: "nav.journal", fallback: "Journal", icon: Newspaper },
   { href: "/notifications", key: "nav.notifications", fallback: "Notifications", icon: Bell },
