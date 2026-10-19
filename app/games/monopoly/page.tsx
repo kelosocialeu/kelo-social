@@ -47,7 +47,11 @@ export default function MonopolyKeloPage() {
     const poll = window.setInterval(async () => {
       try {
         const r = await fetch(`/api/games/monopoly/match?room=${encodeURIComponent(room.id)}`, { cache:"no-store" });
-        if (r.ok) setRoom(await r.json());
+        if (r.ok) {
+          const nextRoom = await r.json();
+          setRoom(nextRoom);
+          if (nextRoom.started) setScreen("playing");
+        }
       } catch {}
     }, 2200);
     return () => window.clearInterval(poll);
