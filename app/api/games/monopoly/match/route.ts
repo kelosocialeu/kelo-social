@@ -126,11 +126,9 @@ export async function POST(request: NextRequest) {
   const action = String(body.action || "");
   const handle = String(body.handle || "Joueur").slice(0, 40);
   const playerId = String(body.playerId || crypto.randomUUID()).slice(0, 80);
-  // The server determines the player's continent from the request IP; a client cannot
-  // choose a different continent to bypass the regional matchmaking restriction.
-  const region = await regionFromRequest(request);
-
   if (action === "create") {
+    // Detect location only when joining/creating a room, not on every dice roll.
+    const region = await regionFromRequest(request);
     const mode = body.mode === "robot" ? "robot" : body.mode === "online" ? "online" : "friend";
     if (mode === "online") {
       let room = store.queue.map(id => store.rooms.get(id)).find(r => r && r.mode === "online" && !r.lastRoll && r.players.length < 6 && r.players.some(p => p.region.continent === region.continent));
@@ -153,6 +151,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (action === "join") {
+    // The server determines the continent; client-supplied region data is ignored.
+    const region = await regionFromRequest(request);
     const id = String(body.room || "").trim().toUpperCase();
     const room = store.rooms.get(id);
     if (!room || room.mode !== "friend") return publicError("room_not_found", 404);
