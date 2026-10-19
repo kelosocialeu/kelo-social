@@ -45,6 +45,41 @@ function regionFrom(body: any): Region { const r = body.region || {}; return { c
 function publicError(error: string, status = 400) { return NextResponse.json({ error }, { status }); }
 function advanceTurn(room: Room) { for (let i = 0; i < room.players.length; i++) { room.turn = (room.turn + 1) % room.players.length; if (!room.players[room.turn].bankrupt) return; } room.finished = true; }
 
+function playBotTurn(room: Room, player: Player) {
+  const dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+  const old = player.position;
+  player.position = (player.position + dice[0] + dice[1]) % room.spaces.length;
+  if (player.position < old) player.money += 200;
+  const space = room.spaces[player.position];
+  if (space.type === "tax") player.money -= 100;
+  else if (space.type === "chance") player.money += [50, 100, -50, -100, 150][Math.floor(Math.random() * 5)];
+  else if (space.type === "property") {
+    const owner = room.players.find(p => p.properties.includes(player.position));
+    if (owner && owner.id !== player.id) {
+      player.money -= space.rent || 0;
+      owner.money += space.rent || 0;
+    } else if (!owner && player.money >= (space.price || 0) && Math.random() > 0.3) {
+      player.money -= space.price || 0;
+      player.properties.push(player.position);
+    }
+  }
+  if (player.money < 0) player.bankrupt = true;
+  room.message = `${player.handle} joue automatiquement.`;
+}
+
+function runBotTurns(room: Room) {
+  let safety = 0;
+  while (!room.finished && room.players[room.turn]?.bot && safety < room.players.length) {
+    playBotTurn(room, room.players[room.turn]);
+    if (room.players.filter(p => !p.bankrupt).length <= 1) {
+      room.finished = true;
+      break;
+    }
+    advanceTurn(room);
+    safety += 1;
+  }
+}
+
 export async function GET(request: NextRequest) {
   cleanRoomsSafe();
   const roomId = request.nextUrl.searchParams.get("room")?.trim().toUpperCase();
@@ -66,7 +101,7 @@ export async function POST(request: NextRequest) {
   if (action === "create") {
     const mode = body.mode === "robot" ? "robot" : body.mode === "online" ? "online" : "friend";
     if (mode === "online") {
-      let room = store.queue.map(id => store.rooms.get(id)).find(r => r && r.mode === "online" && !r.started && r.players.length < 6 && r.players.some(p => p.region.continent === region.continent));
+      let room = store.queue.map(id => store.rooms.get(id)).find(r => r && r.mode === "online" && !r.lastRoll && r.players.length < 6 && r.players.some(p => p.region.continent === region.continent));
       if (room) {
         if (!room.players.some(p => p.id === playerId)) room.players.push({ id: playerId, handle, region, money: 1500, position: 0, properties: [], bot: false, bankrupt: false });
         room.started = room.players.length >= 2;
@@ -136,6 +171,8 @@ export async function POST(request: NextRequest) {
     advanceTurn(room);
     room.lastRoll = null;
     if (room.players.filter(p => !p.bankrupt).length <= 1) room.finished = true;
+    runBotTurns(room);
+    room.lastRoll = null;
     return NextResponse.json({ room: safeRoom(room), playerId });
   }
   return publicError("unknown_action");
