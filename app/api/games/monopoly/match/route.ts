@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
   if (playerIndex < 0) return publicError("player_not_found", 403);
   const player = room.players[playerIndex];
   if (action === "roll") {
-    if (room.finished || !room.started || room.turn !== playerIndex || player.bankrupt) return publicError("not_your_turn", 409);
+    if (room.finished || !room.started || room.turn !== playerIndex || player.bankrupt || room.lastRoll) return publicError("not_your_turn", 409);
     const dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
     room.lastRoll = dice;
     const old = player.position;
@@ -186,7 +186,17 @@ export async function POST(request: NextRequest) {
       else if (!owner) room.message = `${player.handle} peut acheter ${space.name} pour ${space.price}.`;
       else room.message = `${player.handle} arrive sur sa propriété.`;
     } else room.message = `${player.handle} arrive sur ${space.name}.`;
-    if (player.money < 0) { player.bankrupt = true; room.message = `${player.handle} est en faillite.`; }
+    if (player.money < 0) {
+      player.bankrupt = true;
+      room.message = `${player.handle} est en faillite.`;
+      if (room.players.filter(p => !p.bankrupt).length <= 1) room.finished = true;
+      else {
+        advanceTurn(room);
+        room.lastRoll = null;
+        runBotTurns(room);
+        room.lastRoll = null;
+      }
+    }
     return NextResponse.json({ room: safeRoom(room), playerId });
   }
   if (action === "buy") {
