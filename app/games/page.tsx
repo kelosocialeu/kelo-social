@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Bot, Crown, Gamepad2, Layers3, Sparkles, Trophy, UsersRound } from "lucide-react";
+import { ArrowRight, Bot, Crown, Dice5, Gamepad2, Layers3, Sparkles, Trophy, UsersRound } from "lucide-react";
 
 import Sidebar from "@/components/layout/Sidebar";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -57,6 +57,16 @@ export default function GamesPage() {
                 visual="quiz"
               />
               <GameCard
+                href="/games/monopoly"
+                icon={<Dice5 className="h-8 w-8"/>}
+                title="Monopoly Kelo"
+                eyebrow="Jeu de plateau"
+                description="Achète des propriétés, encaisse les loyers et deviens le plus riche. Joue contre des robots, tes amis ou en ligne."
+                modes={["Robot", "Amis", "En ligne · 6 joueurs"]}
+                stat="Monnaie adaptée à ton pays"
+                visual="monopoly"
+              />
+              <GameCard
                 href="/games/cards"
                 icon={<Layers3 className="h-8 w-8"/>}
                 title="Kelo Cards"
@@ -100,7 +110,7 @@ export default function GamesPage() {
   );
 }
 
-function GameCard({ href, icon, title, eyebrow, description, modes, stat, visual }: { href: string; icon: React.ReactNode; title: string; eyebrow: string; description: string; modes: string[]; stat: string; visual: "quiz" | "cards" | "uno" | "chess" }) {
+function GameCard({ href, icon, title, eyebrow, description, modes, stat, visual }: { href: string; icon: React.ReactNode; title: string; eyebrow: string; description: string; modes: string[]; stat: string; visual: "quiz" | "cards" | "uno" | "chess" | "monopoly" }) {
   return (
     <Link href={href} className="group overflow-hidden rounded-[30px] border border-kelo-border bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
       <div className="relative h-44 overflow-hidden bg-kelo-gradient p-5 text-white">
@@ -110,6 +120,7 @@ function GameCard({ href, icon, title, eyebrow, description, modes, stat, visual
         {visual === "cards" && <div className="absolute bottom-3 right-5 flex -space-x-6"><span className="rotate-[-12deg] rounded-xl border border-white/40 bg-white/20 px-5 py-7 text-2xl font-black backdrop-blur">K</span><span className="rotate-[8deg] rounded-xl border border-white/40 bg-white/25 px-5 py-7 text-2xl font-black backdrop-blur">★</span></div>}
         {visual === "uno" && <div className="absolute bottom-2 right-5 flex -space-x-5"><span className="rotate-[-14deg] rounded-xl border-2 border-white/50 bg-red-500 px-4 py-6 text-2xl font-black">7</span><span className="rotate-[3deg] rounded-xl border-2 border-white/50 bg-yellow-400 px-4 py-6 text-2xl font-black text-black">+2</span><span className="rotate-[14deg] rounded-xl border-2 border-white/50 bg-blue-500 px-4 py-6 text-2xl font-black">↻</span></div>}
         {visual === "chess" && <div className="absolute bottom-1 right-4 text-7xl text-white/30">♞</div>}
+        {visual === "monopoly" && <div className="absolute bottom-2 right-5 flex gap-2"><span className="rounded-xl border border-white/40 bg-emerald-400/80 px-3 py-5 text-2xl font-black">€</span><span className="rotate-6 rounded-xl border border-white/40 bg-white/20 px-3 py-5 text-2xl font-black">⌂</span></div>
       </div>
       <div className="p-5">
         <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-kelo-primary">{eyebrow}</p>
