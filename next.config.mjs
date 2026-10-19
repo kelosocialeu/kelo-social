@@ -52,6 +52,28 @@ const nextConfig = {
         source: '/(.*)',
         headers: securityHeaders,
       },
+      // Next.js emits content-hashed filenames for these assets, so they are
+      // safe to cache for a year without serving stale application code.
+      {
+        source: '/_next/static/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      // Optimized images can be reused between visits while still being
+      // refreshed regularly.
+      {
+        source: '/_next/image',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
     ];
   },
 };
