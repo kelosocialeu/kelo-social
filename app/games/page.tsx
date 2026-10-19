@@ -59,7 +59,7 @@ export default function GamesPage() {
               <GameCard
                 href="/games/monopoly"
                 icon={<Dice5 className="h-8 w-8"/>}
-                title="Monopoly Kelo"
+                title="Kelo Capital"
                 eyebrow="Jeu de plateau"
                 description="Achète des propriétés, encaisse les loyers et deviens le plus riche. Joue contre des robots, tes amis ou en ligne."
                 modes={["Robot", "Amis", "En ligne · 6 joueurs"]}
