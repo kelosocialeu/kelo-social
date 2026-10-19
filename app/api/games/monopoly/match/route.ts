@@ -41,7 +41,37 @@ const SPACES: Space[] = [
 function randomCode(length = 6) { const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return Array.from({ length }, () => chars[Math.floor(Math.random() * chars.length)]).join(""); }
 function cleanRooms() { const cutoff = Date.now() - 3 * 60 * 60 * 1000; store.rooms.forEach((r, id) => { if (r.createdAt < cutoff) store.rooms.delete(id); }); store.queue = store.queue.filter(id => store.rooms.has(id)); }
 function safeRoom(room: Room) { return { ...room, players: room.players.map(p => ({ ...p, region: { countryCode: p.region.countryCode, continent: p.region.continent, currency: p.region.currency, countryLocale: p.region.countryLocale, rateFromEUR: p.region.rateFromEUR } })) }; }
-function regionFrom(body: any): Region { const r = body.region || {}; return { countryCode: String(r.countryCode || "BE").slice(0,2), continent: String(r.continent || "EU").slice(0,2), currency: String(r.currency || "EUR").slice(0,3), countryLocale: String(r.countryLocale || "fr-BE").slice(0,12), rateFromEUR: Math.max(0.0001, Math.min(100000, Number(r.rateFromEUR) || 1)) }; }
+async function regionFromRequest(request: NextRequest): Promise<Region> {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = forwarded || request.headers.get("x-real-ip")?.trim() || "";
+  let countryCode = "BE";
+  let continent = "EU";
+  let currency = "EUR";
+  let countryLocale = "fr-BE";
+  try {
+    const url = ip && !["127.0.0.1", "::1", "unknown"].includes(ip)
+      ? `https://ipapi.co/${encodeURIComponent(ip)}/json/`
+      : "https://ipapi.co/json/";
+    const response = await fetch(url, { signal: AbortSignal.timeout(2200), cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      if (typeof data.country_code === "string" && /^[A-Z]{2}$/.test(data.country_code)) countryCode = data.country_code;
+      if (typeof data.continent_code === "string" && ["EU","AS","AF","NA","SA","OC","AN"].includes(data.continent_code)) continent = data.continent_code;
+      if (typeof data.currency === "string" && /^[A-Z]{3}$/.test(data.currency)) currency = data.currency;
+      countryLocale = ({ BE:"fr-BE", NL:"nl-NL", FR:"fr-FR", DE:"de-DE", GB:"en-GB", US:"en-US", ES:"es-ES", IT:"it-IT", PT:"pt-PT", JP:"ja-JP", CN:"zh-CN" } as Record<string,string>)[countryCode] || "en";
+    }
+  } catch {}
+  let rateFromEUR = 1;
+  try {
+    const response = await fetch(`https://api.frankfurter.dev/v1/latest?base=EUR&symbols=${encodeURIComponent(currency)}`, { signal: AbortSignal.timeout(2200), next: { revalidate: 3600 } });
+    if (response.ok) {
+      const data = await response.json();
+      const rate = data?.rates?.[currency];
+      if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) rateFromEUR = rate;
+    }
+  } catch {}
+  return { countryCode, continent, currency, countryLocale, rateFromEUR };
+}
 function publicError(error: string, status = 400) { return NextResponse.json({ error }, { status }); }
 function advanceTurn(room: Room) { for (let i = 0; i < room.players.length; i++) { room.turn = (room.turn + 1) % room.players.length; if (!room.players[room.turn].bankrupt) return; } room.finished = true; }
 
@@ -96,7 +126,9 @@ export async function POST(request: NextRequest) {
   const action = String(body.action || "");
   const handle = String(body.handle || "Joueur").slice(0, 40);
   const playerId = String(body.playerId || crypto.randomUUID()).slice(0, 80);
-  const region = regionFrom(body);
+  // The server determines the player's continent from the request IP; a client cannot
+  // choose a different continent to bypass the regional matchmaking restriction.
+  const region = await regionFromRequest(request);
 
   if (action === "create") {
     const mode = body.mode === "robot" ? "robot" : body.mode === "online" ? "online" : "friend";
