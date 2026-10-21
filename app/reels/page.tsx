@@ -133,6 +133,7 @@ function ReelVideo({
   const [actionError, setActionError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -409,58 +410,44 @@ function ReelVideo({
     }
   };
 
-  const share = async () => {
+  const share = () => setShareOpen(true);
+
+  const shareToPlatform = async (name: string) => {
     const url = `${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`;
     const text = post.record?.text || "Découvrez ce Réel sur Kelo Social";
     const encodedUrl = encodeURIComponent(url);
     const encodedText = encodeURIComponent(text);
-    const platforms = [
-      { name: "X", url: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}` },
-      { name: "Snapchat", url: `https://www.snapchat.com/scan?attachmentUrl=${encodedUrl}` },
-      { name: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
-      { name: "Instagram", url: null },
-      { name: "Messenger", url: `https://www.facebook.com/dialog/send?link=${encodedUrl}` },
-      { name: "Mastodon", url: `https://mastodon.social/share?text=${encodeURIComponent(text + " " + url)}` },
-      { name: "Bluesky", url: `https://bsky.app/intent/compose?text=${encodeURIComponent(text + " " + url)}` },
-      { name: "Threads", url: `https://www.threads.net/intent/post?text=${encodeURIComponent(text + " " + url)}` },
-      { name: "Discord", url: null },
-      { name: "TikTok", url: null },
-    ];
+    const fullText = encodeURIComponent(text + " " + url);
+    const destinations: Record<string, string | null> = {
+      X: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`,
+      Snapchat: `https://www.snapchat.com/scan?attachmentUrl=${encodedUrl}`,
+      Facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
+      Instagram: null,
+      Messenger: `https://www.facebook.com/dialog/send?link=${encodedUrl}`,
+      Mastodon: `https://mastodon.social/share?text=${fullText}`,
+      Bluesky: `https://bsky.app/intent/compose?text=${fullText}`,
+      Threads: `https://www.threads.net/intent/post?text=${fullText}`,
+      Discord: null,
+      TikTok: null,
+    };
 
-    const choice = window.prompt(
-      "Partager ce Réel sur :\\n" + platforms.map((platform, index) => `${index + 1}. ${platform.name}`).join("\\n") + "\\n\\n11. Copier le lien",
-      "1"
-    );
-    if (choice === null) return;
-    const index = Number(choice) - 1;
-    if (index === 10) {
-      try {
-        await navigator.clipboard.writeText(url);
-        setActionError("Lien du Réel copié.");
-      } catch {
-        setActionError("Impossible de copier le lien.");
-      }
-      return;
-    }
-    if (!Number.isInteger(index) || index < 0 || index >= platforms.length) {
-      setActionError("Choix de partage invalide.");
-      return;
-    }
-
-    const platform = platforms[index];
-    if (platform.url) {
-      window.open(platform.url, "_blank", "noopener,noreferrer");
-    }
     try {
       await navigator.clipboard.writeText(text + "\\n" + url);
-      setActionError(platform.url
-        ? `Lien copié aussi : collez-le si ${platform.name} ne permet pas le partage direct.`
-        : `Lien copié : ouvrez ${platform.name} et collez-le pour partager le Réel.`);
-    } catch {
-      setActionError(platform.url
-        ? `Partage ouvert sur ${platform.name}.`
-        : `Le partage direct n’est pas disponible pour ${platform.name} depuis le navigateur.`);
+    } catch {}
+    const destination = destinations[name];
+    if (destination) {
+      window.open(destination, "_blank", "noopener,noreferrer");
+      setActionError(`Lien copié. Terminez le partage sur ${name}.`);
+    } else {
+      const homepages: Record<string, string> = {
+        Instagram: "https://www.instagram.com/",
+        Discord: "https://discord.com/channels/@me",
+        TikTok: "https://www.tiktok.com/",
+      };
+      if (homepages[name]) window.open(homepages[name], "_blank", "noopener,noreferrer");
+      setActionError(`Lien copié : collez-le dans ${name} pour partager ce Réel.`);
     }
+    setShareOpen(false);
   };
 
   return (
@@ -604,6 +591,34 @@ function ReelVideo({
           </button>
         </div>
       </div>
+
+      {shareOpen && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-5 backdrop-blur-sm" onClick={() => setShareOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Partager ce Réel" className="w-full max-w-sm rounded-3xl border border-white/15 bg-neutral-950 p-5 text-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-extrabold">Partager ce Réel</h2>
+              <button type="button" onClick={() => setShareOpen(false)} className="rounded-full px-3 py-1 text-white/70 hover:bg-white/10" aria-label="Fermer">✕</button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {["X", "Snapchat", "Facebook", "Instagram", "Messenger", "Mastodon", "Bluesky", "Threads", "Discord", "TikTok"].map((name) => (
+                <button key={name} type="button" onClick={() => void shareToPlatform(name)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left text-sm font-semibold hover:bg-white/15">
+                  {name}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(`${post.record?.text || ""}\\n${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`);
+                setActionError("Lien du Réel copié.");
+              } catch {
+                setActionError("Impossible de copier le lien.");
+              }
+              setShareOpen(false);
+            }} className="mt-3 w-full rounded-xl bg-white px-4 py-3 text-sm font-bold text-black">Copier le lien</button>
+            <p className="mt-3 text-xs leading-5 text-white/55">Certaines plateformes demandent de coller le lien manuellement ou ne prennent pas en charge le partage direct depuis un navigateur.</p>
+          </div>
+        </div>
+      )}
 
       <ReelsCommentsSheet
         open={commentsOpen}
