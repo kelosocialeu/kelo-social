@@ -6,12 +6,17 @@ import { ArrowLeft, Bookmark, Clapperboard, ExternalLink, LoaderCircle, Play, Tr
 import Sidebar from "@/components/layout/Sidebar";
 import Avatar from "@/components/feed/Avatar";
 import AccountBadges from "@/components/ui/AccountBadges";
+import PostCard from "@/components/feed/PostCard";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
-import { getAuthenticatedAgent } from "@/services/auth.service";
+import { useBookmarks } from "@/hooks/useBookmarks";
+import { getStoredSession, getAuthenticatedAgent } from "@/services/auth.service";
+import { deleteOwnPost } from "@/lib/atproto/posts";
 import { deleteReelBookmark, listReelBookmarks } from "@/lib/atproto/bookmarks";
 
 export default function BookmarksPage() {
   const { checked, handle } = useRequireAuth();
+  const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks();
+  const [myDid, setMyDid] = useState<string | null>(null);
   const [tab, setTab] = useState<"posts" | "reels">("posts");
   const [reels, setReels] = useState<any[]>([]);
   const [loadingReels, setLoadingReels] = useState(false);
@@ -39,11 +44,27 @@ export default function BookmarksPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!checked) return;
+    const session = getStoredSession();
+    if (session) setMyDid(session.did);
+  }, [checked]);
+
   useEffect(() => { if (checked && tab === "reels") void loadReels(); }, [checked, tab, loadReels]);
 
   const handleLogout = () => {
     localStorage.clear();
     window.location.href = "/login";
+  };
+
+  const handleDelete = async (uri: string) => {
+    if (!confirm("Supprimer définitivement cette publication ?")) return;
+    try {
+      await deleteOwnPost(uri);
+    } catch (error) {
+      console.error(error);
+      alert("Impossible de supprimer cette publication.");
+    }
   };
 
   const removeReel = async (uri: string) => {
@@ -69,7 +90,7 @@ export default function BookmarksPage() {
               <Link href="/feed" aria-label="Retour à l’accueil" className="rounded-full p-2 hover:bg-kelo-background"><ArrowLeft className="h-5 w-5" /></Link>
               <div className="min-w-0 flex-1">
                 <h1 className="text-xl font-extrabold sm:text-2xl">Enregistrements</h1>
-                <p className="mt-1 text-xs text-kelo-muted sm:text-sm">Vos publications et Réels conservés sur votre compte AT Protocol.</p>
+                <p className="mt-1 text-xs text-kelo-muted sm:text-sm">Retrouvez vos publications et vos Réels conservés.</p>
               </div>
             </div>
             <div className="mt-4 flex gap-2" role="tablist" aria-label="Type d’enregistrements">
@@ -80,14 +101,22 @@ export default function BookmarksPage() {
         </header>
 
         {tab === "posts" ? (
-          <div className="px-4 py-8 text-sm text-kelo-muted sm:px-6">
-            Les publications conservées restent disponibles dans votre onglet habituel. Les Réels sont désormais enregistrés séparément sur AT Protocol.
-            <p className="mt-3"><Link href="/feed" className="font-bold text-kelo-primary underline">Retour au fil d’actualité</Link></p>
-          </div>
+          <>
+            {bookmarks.length > 0 && <div className="px-4 pt-4 text-xs font-semibold text-kelo-muted">{bookmarks.length} publication{bookmarks.length > 1 ? "s" : ""}</div>}
+            <div className="divide-y divide-kelo-border">
+              {bookmarks.length > 0 ? bookmarks.map((post: any) => (
+                <PostCard key={post.uri} post={post} isMine={!!myDid && post.author?.did === myDid} isBookmarked={isBookmarked(post.uri)} onBookmark={() => toggleBookmark(post)} onDelete={() => handleDelete(post.uri)} />
+              )) : (
+                <div className="flex min-h-[calc(100vh-180px)] items-start justify-center px-6 py-12 sm:items-center">
+                  <div className="max-w-md text-center"><div className="text-4xl" aria-hidden="true">🔖</div><h2 className="mt-4 text-lg font-bold">Aucune publication conservée</h2><p className="mt-2 text-sm leading-relaxed text-kelo-muted">Utilisez l’icône de conservation sous une publication pour la retrouver ici.</p></div>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
           <section className="p-4 sm:p-6">
             {loadingReels ? <div className="flex items-center justify-center gap-2 py-12 text-sm text-kelo-muted"><LoaderCircle className="h-5 w-5 animate-spin" /> Chargement des Réels…</div> : reelError ? <div className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">{reelError}<button onClick={() => void loadReels()} className="ml-3 font-bold underline">Réessayer</button></div> : reels.length === 0 ? (
-              <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center"><Bookmark className="h-10 w-10 text-kelo-primary" /><h2 className="mt-4 text-lg font-extrabold">Aucun Réel enregistré</h2><p className="mt-2 text-sm text-kelo-muted">Appuyez sur le marque-page dans le fil des Réels. Ils seront conservés dans votre dépôt AT Protocol et retrouveront ici sur vos appareils connectés.</p><Link href="/reels" className="mt-5 rounded-full bg-kelo-gradient px-5 py-2.5 text-sm font-bold text-white">Découvrir les Réels</Link></div>
+              <div className="mx-auto flex max-w-md flex-col items-center py-16 text-center"><Bookmark className="h-10 w-10 text-kelo-primary" /><h2 className="mt-4 text-lg font-extrabold">Aucun Réel enregistré</h2><p className="mt-2 text-sm text-kelo-muted">Appuyez sur le marque-page dans le fil des Réels. Ils seront conservés dans votre dépôt AT Protocol et accessibles depuis vos appareils connectés.</p><Link href="/reels" className="mt-5 rounded-full bg-kelo-gradient px-5 py-2.5 text-sm font-bold text-white">Découvrir les Réels</Link></div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {reels.map((post: any) => {
