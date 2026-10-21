@@ -6,6 +6,7 @@ export interface ReelBookmark {
 }
 
 const COLLECTION = "app.bsky.bookmark";
+let cachedBookmarks: { did: string; promise: Promise<Array<{ uri: string; cid: string; rkey: string; createdAt?: string }>> } | null = null;
 
 /** Enregistre un Réel dans le dépôt AT Protocol du compte connecté. */
 export async function createReelBookmark(subject: ReelBookmark): Promise<void> {
@@ -24,6 +25,7 @@ export async function createReelBookmark(subject: ReelBookmark): Promise<void> {
       createdAt: new Date().toISOString(),
     },
   });
+  cachedBookmarks = null;
 }
 
 /** Supprime le marque-page AT Protocol correspondant à l’URI du Réel. */
@@ -39,21 +41,27 @@ export async function deleteReelBookmark(uri: string): Promise<void> {
   const rkey = record.uri.split("/").pop();
   if (!rkey) throw new Error("Clé d’enregistrement introuvable.");
   await agent.com.atproto.repo.deleteRecord({ repo: session.did, collection: COLLECTION, rkey });
+  cachedBookmarks = null;
 }
 
 /** Récupère les Réels enregistrés dans le dépôt du compte AT Protocol. */
 export async function listReelBookmarks(): Promise<Array<{ uri: string; cid: string; rkey: string; createdAt?: string }>> {
   const { agent, session } = await getAuthenticatedAgent();
-  const response = await agent.com.atproto.repo.listRecords({
-    repo: session.did,
-    collection: COLLECTION,
-    limit: 100,
-  });
-  return response.data.records.flatMap((record: any) => {
-    const subject = record.value?.subject;
-    const rkey = record.uri.split("/").pop();
-    return subject?.uri?.startsWith("at://") && subject?.cid && rkey
-      ? [{ uri: subject.uri, cid: subject.cid, rkey, createdAt: record.value?.createdAt }]
-      : [];
-  });
+  if (cachedBookmarks?.did === session.did) return cachedBookmarks.promise;
+  const promise = (async () => {
+    const response = await agent.com.atproto.repo.listRecords({
+      repo: session.did,
+      collection: COLLECTION,
+      limit: 100,
+    });
+    return response.data.records.flatMap((record: any) => {
+      const subject = record.value?.subject;
+      const rkey = record.uri.split("/").pop();
+      return subject?.uri?.startsWith("at://") && subject?.cid && rkey
+        ? [{ uri: subject.uri, cid: subject.cid, rkey, createdAt: record.value?.createdAt }]
+        : [];
+    });
+  })();
+  cachedBookmarks = { did: session.did, promise };
+  try { return await promise; } catch (error) { cachedBookmarks = null; throw error; }
 }
