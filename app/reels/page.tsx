@@ -14,6 +14,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteFeed } from "@/hooks/useInfiniteFeed";
 import { getDiscoverFeed, getFollowingFeed } from "@/lib/atproto/feed";
 import { likePost, unlikePost, repostPost, undoRepost } from "@/lib/atproto/posts";
+import { createReelBookmark, deleteReelBookmark, listReelBookmarks } from "@/lib/atproto/bookmarks";
 
 declare global {
   interface Window {
@@ -137,34 +138,29 @@ function ReelVideo({
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("kelo-saved-reels") || "[]");
-      setSaved(Array.isArray(stored) && stored.some((item: any) => item?.uri === post.uri));
-    } catch {
-      setSaved(false);
-    }
+    let cancelled = false;
+    listReelBookmarks().then((items) => {
+      if (!cancelled) setSaved(items.some((item: any) => item.uri === post.uri));
+    }).catch(() => {
+      if (!cancelled) setSaved(false);
+    });
+    return () => { cancelled = true; };
   }, [post.uri]);
 
-  const toggleSave = () => {
+  const toggleSave = async () => {
     try {
-      const stored = JSON.parse(localStorage.getItem("kelo-saved-reels") || "[]");
-      const current = Array.isArray(stored) ? stored : [];
-      const exists = current.some((item: any) => item?.uri === post.uri);
-      const next = exists
-        ? current.filter((item: any) => item?.uri !== post.uri)
-        : [{
-            uri: post.uri,
-            cid: post.cid,
-            url: `${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`,
-            text: post.record?.text || "",
-            author: post.author?.handle || "",
-            savedAt: new Date().toISOString(),
-          }, ...current];
-      localStorage.setItem("kelo-saved-reels", JSON.stringify(next));
-      setSaved(!exists);
-      setActionError(exists ? "Réel retiré des enregistrements." : "Réel enregistré sur cet appareil.");
-    } catch {
-      setActionError("Impossible d’enregistrer ce Réel sur cet appareil.");
+      if (saved) {
+        await deleteReelBookmark(post.uri);
+        setSaved(false);
+        setActionError("Réel retiré de vos enregistrements AT Protocol.");
+      } else {
+        await createReelBookmark({ uri: post.uri, cid: post.cid });
+        setSaved(true);
+        setActionError("Réel enregistré dans vos conservés AT Protocol.");
+      }
+    } catch (error) {
+      console.error("Erreur d’enregistrement du Réel :", error);
+      setActionError("Impossible d’enregistrer ce Réel sur votre compte AT Protocol.");
     }
   };
 
@@ -575,7 +571,7 @@ function ReelVideo({
           </ActionButton>
 
           <button
-            onClick={toggleSave}
+            onClick={() => void toggleSave()}
             aria-label={saved ? "Retirer des Réels enregistrés" : "Enregistrer le Réel"}
             title={saved ? "Réel enregistré" : "Enregistrer le Réel"}
             className={`flex h-12 w-12 items-center justify-center rounded-full bg-black/40 ${saved ? "text-fuchsia-300" : "text-white"}`}
