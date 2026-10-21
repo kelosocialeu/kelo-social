@@ -432,7 +432,7 @@ function ReelVideo({
     };
 
     try {
-      await navigator.clipboard.writeText(text + "\\n" + url);
+      await navigator.clipboard.writeText(text + "\n" + url);
     } catch {}
     const destination = destinations[name];
     if (destination) {
@@ -608,7 +608,7 @@ function ReelVideo({
             </div>
             <button type="button" onClick={async () => {
               try {
-                await navigator.clipboard.writeText(`${post.record?.text || ""}\\n${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`);
+                await navigator.clipboard.writeText(`${post.record?.text || ""}\n${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`);
                 setActionError("Lien du Réel copié.");
               } catch {
                 setActionError("Impossible de copier le lien.");
