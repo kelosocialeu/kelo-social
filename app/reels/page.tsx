@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, Home, MessageCircle, Play, Repeat2, RotateCcw, Share2 } from "lucide-react";
+import { Bookmark, Heart, Home, MessageCircle, Play, Repeat2, RotateCcw, Share2 } from "lucide-react";
 import Sidebar from "@/components/layout/Sidebar";
 import Avatar from "@/components/feed/Avatar";
 import AccountBadges from "@/components/ui/AccountBadges";
@@ -133,6 +133,39 @@ function ReelVideo({
   const [actionError, setActionError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("kelo-saved-reels") || "[]");
+      setSaved(Array.isArray(stored) && stored.some((item: any) => item?.uri === post.uri));
+    } catch {
+      setSaved(false);
+    }
+  }, [post.uri]);
+
+  const toggleSave = () => {
+    try {
+      const stored = JSON.parse(localStorage.getItem("kelo-saved-reels") || "[]");
+      const current = Array.isArray(stored) ? stored : [];
+      const exists = current.some((item: any) => item?.uri === post.uri);
+      const next = exists
+        ? current.filter((item: any) => item?.uri !== post.uri)
+        : [{
+            uri: post.uri,
+            cid: post.cid,
+            url: `${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`,
+            text: post.record?.text || "",
+            author: post.author?.handle || "",
+            savedAt: new Date().toISOString(),
+          }, ...current];
+      localStorage.setItem("kelo-saved-reels", JSON.stringify(next));
+      setSaved(!exists);
+      setActionError(exists ? "Réel retiré des enregistrements." : "Réel enregistré sur cet appareil.");
+    } catch {
+      setActionError("Impossible d’enregistrer ce Réel sur cet appareil.");
+    }
+  };
 
   useEffect(() => {
     const video = videoRef.current;
@@ -378,22 +411,55 @@ function ReelVideo({
 
   const share = async () => {
     const url = `${window.location.origin}/post?uri=${encodeURIComponent(post.uri)}`;
-    const data = {
-      title: post.author?.displayName
-        ? `${post.author.displayName} sur Kelo Social`
-        : "Kelo Social",
-      text: post.record?.text || "Découvrez ce Réel sur Kelo Social",
-      url,
-    };
+    const text = post.record?.text || "Découvrez ce Réel sur Kelo Social";
+    const encodedUrl = encodeURIComponent(url);
+    const encodedText = encodeURIComponent(text);
+    const platforms = [
+      { name: "X", url: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}` },
+      { name: "Snapchat", url: `https://www.snapchat.com/scan?attachmentUrl=${encodedUrl}` },
+      { name: "Facebook", url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}` },
+      { name: "Instagram", url: null },
+      { name: "Messenger", url: `https://www.facebook.com/dialog/send?link=${encodedUrl}` },
+      { name: "Mastodon", url: `https://mastodon.social/share?text=${encodeURIComponent(text + " " + url)}` },
+      { name: "Bluesky", url: `https://bsky.app/intent/compose?text=${encodeURIComponent(text + " " + url)}` },
+      { name: "Threads", url: `https://www.threads.net/intent/post?text=${encodeURIComponent(text + " " + url)}` },
+      { name: "Discord", url: null },
+      { name: "TikTok", url: null },
+    ];
 
-    try {
-      if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
-        await navigator.share(data);
-      } else {
+    const choice = window.prompt(
+      "Partager ce Réel sur :\\n" + platforms.map((platform, index) => `${index + 1}. ${platform.name}`).join("\\n") + "\\n\\n11. Copier le lien",
+      "1"
+    );
+    if (choice === null) return;
+    const index = Number(choice) - 1;
+    if (index === 10) {
+      try {
         await navigator.clipboard.writeText(url);
+        setActionError("Lien du Réel copié.");
+      } catch {
+        setActionError("Impossible de copier le lien.");
       }
-    } catch (error: any) {
-      if (error?.name !== "AbortError") setActionError("Impossible d’ouvrir le partage.");
+      return;
+    }
+    if (!Number.isInteger(index) || index < 0 || index >= platforms.length) {
+      setActionError("Choix de partage invalide.");
+      return;
+    }
+
+    const platform = platforms[index];
+    if (platform.url) {
+      window.open(platform.url, "_blank", "noopener,noreferrer");
+    }
+    try {
+      await navigator.clipboard.writeText(text + "\\n" + url);
+      setActionError(platform.url
+        ? `Lien copié aussi : collez-le si ${platform.name} ne permet pas le partage direct.`
+        : `Lien copié : ouvrez ${platform.name} et collez-le pour partager le Réel.`);
+    } catch {
+      setActionError(platform.url
+        ? `Partage ouvert sur ${platform.name}.`
+        : `Le partage direct n’est pas disponible pour ${platform.name} depuis le navigateur.`);
     }
   };
 
@@ -520,6 +586,15 @@ function ReelVideo({
           >
             <Repeat2 className="h-7 w-7" />
           </ActionButton>
+
+          <button
+            onClick={toggleSave}
+            aria-label={saved ? "Retirer des Réels enregistrés" : "Enregistrer le Réel"}
+            title={saved ? "Réel enregistré" : "Enregistrer le Réel"}
+            className={`flex h-12 w-12 items-center justify-center rounded-full bg-black/40 ${saved ? "text-fuchsia-300" : "text-white"}`}
+          >
+            <Bookmark className="h-7 w-7" fill={saved ? "currentColor" : "none"} />
+          </button>
 
           <button
             onClick={share}
