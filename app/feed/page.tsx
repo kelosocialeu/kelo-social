@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Flame, Sparkles } from "lucide-react";
+import { Flame, Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import Sidebar from "@/components/layout/Sidebar";
 import Avatar from "@/components/feed/Avatar";
@@ -360,12 +360,18 @@ export default function FeedPage() {
         <div className="hidden flex-shrink-0 xl:block xl:w-[300px] 2xl:w-[360px]" aria-hidden="true" />
         <aside className="fixed right-0 top-0 z-20 hidden h-screen overflow-y-auto border-l border-kelo-border bg-white p-4 xl:block xl:w-[300px] 2xl:w-[360px] 2xl:p-6">
           <div className="relative mb-6">
+            <Search
+              size={17}
+              strokeWidth={1.8}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-kelo-muted"
+            />
             <input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={`🔍 ${t("search.placeholder", "Chercher @user ou mot-clé...")}`}
-              className="w-full rounded-full bg-kelo-background px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-kelo-primary"
+              placeholder={t("search.placeholder", "Chercher @user ou mot-clé...")}
+              className="w-full rounded-full bg-kelo-background py-3 pl-11 pr-4 text-sm text-kelo-text outline-none transition placeholder:text-kelo-muted focus:ring-2 focus:ring-kelo-primary"
             />
           </div>
 
