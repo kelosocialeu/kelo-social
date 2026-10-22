@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Search } from "lucide-react";
 
 import Sidebar from "@/components/layout/Sidebar";
 import Avatar from "@/components/feed/Avatar";
@@ -160,14 +161,22 @@ function SearchContent() {
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-white pb-20 shadow-kelo">
         <div className="sticky top-0 z-10 border-b border-kelo-border bg-white/90 backdrop-blur-md">
           <div className="p-3 sm:p-4 lg:p-5">
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="🔍 Chercher @user, mot-clé ou #hashtag sur tout le réseau fédéré..."
-              autoFocus
-              className="w-full rounded-full bg-kelo-background px-4 py-3 text-sm text-kelo-text outline-none transition placeholder:text-kelo-muted focus:ring-2 focus:ring-kelo-primary sm:px-5"
-            />
+            <div className="relative">
+              <Search
+                size={17}
+                strokeWidth={1.8}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-kelo-muted"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Chercher @user, mot-clé ou #hashtag sur tout le réseau fédéré..."
+                autoFocus
+                className="w-full rounded-full bg-kelo-background py-3 pl-11 pr-4 text-sm text-kelo-text outline-none transition placeholder:text-kelo-muted focus:ring-2 focus:ring-kelo-primary sm:pl-12 sm:pr-5"
+              />
+            </div>
           </div>
 
           {hasQuery && (
