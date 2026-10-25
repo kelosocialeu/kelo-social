@@ -88,16 +88,20 @@ export default function FeedsRail() {
     <div className="flex flex-col gap-4">
       <div className="overflow-hidden rounded-2xl border border-kelo-border bg-white">
         {QUICK_LINKS.map(({ href, label, icon: Icon }) => (
-          <Link
+          <button
             key={label}
-            href={href}
-            className="flex items-center gap-3 border-b border-kelo-border px-3 py-3 text-sm font-semibold text-kelo-text transition-colors hover:bg-kelo-background"
+            type="button"
+            onClick={() => {
+              const tab = label === "Découvrir" ? "decouvrir" : "pourvous";
+              window.dispatchEvent(new CustomEvent("kelo-feed-tab-change", { detail: tab }));
+            }}
+            className="w-full flex items-center gap-3 border-b border-kelo-border px-3 py-3 text-left text-sm font-semibold text-kelo-text transition-colors hover:bg-kelo-background"
           >
             <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-kelo-background">
               <Icon className="h-4 w-4 text-kelo-primary" />
             </div>
             <span className="truncate">{label}</span>
-          </Link>
+          </button>
         ))}
 
         {loadingPinned && (
