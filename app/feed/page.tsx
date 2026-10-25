@@ -76,8 +76,16 @@ export default function FeedPage() {
 
   useEffect(() => {
     const onAlgorithmChange = () => setAlgorithmRevision((value) => value + 1);
+    const onFeedTabChange = (event: Event) => {
+      const tab = (event as CustomEvent<Tab>).detail;
+      if (tab === "pourvous" || tab === "decouvrir") setActiveTab(tab);
+    };
     window.addEventListener("kelo-algorithm-changed", onAlgorithmChange);
-    return () => window.removeEventListener("kelo-algorithm-changed", onAlgorithmChange);
+    window.addEventListener("kelo-feed-tab-change", onFeedTabChange);
+    return () => {
+      window.removeEventListener("kelo-algorithm-changed", onAlgorithmChange);
+      window.removeEventListener("kelo-feed-tab-change", onFeedTabChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -292,8 +300,8 @@ export default function FeedPage() {
             {!isSearching && (
               <div className="flex w-full min-w-0 border-t border-kelo-border text-sm">
                 {([
-                  ["pourvous", Flame, t("feed.forYou", "Pour vous")],
-                  ["decouvrir", Sparkles, t("nav.explore", "Découvrir")],
+                  ["pourvous", Flame, "Suivis"],
+                  ["decouvrir", Sparkles, "Découvrir"],
                 ] as [Tab, typeof Flame, string][]).map(([tab, Icon, label]) => (
                   <button key={tab} onClick={() => setActiveTab(tab)} className={`group relative min-w-0 flex-1 px-3 py-3 text-center font-bold transition-colors ${activeTab === tab ? "text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>
                     <span className="inline-flex items-center justify-center gap-2"><Icon className="h-4 w-4" strokeWidth={1.8} />{label}</span>
