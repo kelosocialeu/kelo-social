@@ -138,15 +138,31 @@ export default function FeedPage() {
 
   const fetchFeedPage = useCallback(async (cursor?: string) => {
     if (!checked || !algorithmLevel) return { items: [], cursor: undefined };
-    if (activeTab === "decouvrir") {
-      const { items, cursor: nextCursor } = await getDiscoverFeed(25, cursor);
-      return { items: formatFeed(items), cursor: nextCursor };
-    }
 
-    // Applique les préférences de CE compte, puis diversifie les auteurs.
-    const { items, cursor: nextCursor } = await getKeloAlgorithmFeed(algorithmLevel, 25, cursor);
-    const ranked = await rankKeloFeed(items, cursor, myDid);
-    return { items: formatFeed(ranked.items), cursor: nextCursor };
+    // Les deux fils privilégient les publications des dernières 48 heures.
+    // Une date absente ou invalide ne permet pas de garantir la fraîcheur :
+    // la publication est donc écartée.
+    const filterRecentPosts = (items: any[]) => {
+      const now = Date.now();
+      const maxAgeMs = 48 * 60 * 60 * 1000;
+      return items.filter((item: any) => {
+        const createdAt = item?.post?.record?.createdAt;
+        if (typeof createdAt !== "string") return false;
+        const createdAtMs = Date.parse(createdAt);
+        if (!Number.isFinite(createdAtMs) || createdAtMs > now) return false;
+        return now - createdAtMs <= maxAgeMs;
+      });
+    };
+
+    // Suivis : timeline personnelle avec vérification explicite des abonnements.
+    // Découvrir : fil public de découverte, qui peut aussi inclure des comptes suivis.
+    const source = activeTab === "decouvrir"
+      ? await getDiscoverFeed(50, cursor)
+      : await getFollowingTimeline(50, cursor);
+
+    const recentItems = filterRecentPosts(source.items);
+    const ranked = await rankKeloFeed(recentItems, cursor, myDid);
+    return { items: formatFeed(ranked.items), cursor: source.cursor };
   }, [activeTab, checked, algorithmLevel, algorithmRevision, myDid]);
 
   const { items: posts, setItems: setPosts, loading, loadingMore, hasMore, error: feedError, loadMore } = useInfiniteFeed(
