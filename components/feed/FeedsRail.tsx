@@ -87,7 +87,7 @@ export default function FeedsRail() {
   return (
     <div className="flex flex-col gap-4">
       <div className="overflow-hidden rounded-2xl border border-kelo-border bg-white">
-        {QUICK_LINKS.map(({ href, label, icon: Icon }) => (
+        {QUICK_LINKS.map(({ label, icon: Icon }) => (
           <button
             key={label}
             type="button"
