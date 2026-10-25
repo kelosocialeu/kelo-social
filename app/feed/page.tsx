@@ -14,7 +14,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteFeed } from "@/hooks/useInfiniteFeed";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useTranslation } from "@/components/providers/TranslationProvider";
-import { getDiscoverFeed, getKeloAlgorithmFeed } from "@/lib/atproto/feed";
+import { getDiscoverFeed } from "@/lib/atproto/feed";
 import { getFollowingTimeline } from "@/lib/atproto/timeline";
 import { createPost, deleteOwnPost } from "@/lib/atproto/posts";
 import { getStoredSession } from "@/services/auth.service";
