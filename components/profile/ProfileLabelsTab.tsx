@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getReadAgent } from "@/lib/atproto/read-agent";
 import {
-  getContentLabelPrefs,
+  getPreferences,
   setContentLabelVisibility,
   type LabelVisibility,
 } from "@/lib/atproto/preferences";
@@ -59,10 +59,15 @@ export default function ProfileLabelsTab({ did }: { did: string }) {
           .map((val: string) => ({ val }));
         if (!cancelled) {
           setLabels(values);
-          const prefs = await getContentLabelPrefs().catch(() => ({}));
+          const prefs = await getPreferences().catch(() => []);
+          const labelPrefs = new Map(
+            prefs
+              .filter((pref: any) => pref?.$type === "app.bsky.actor.defs#contentLabelPref")
+              .map((pref: any) => [pref.label, pref.visibility])
+          );
           setVisibility(Object.fromEntries(values.map((item) => [
             item.val,
-            prefs[item.val] || "warn",
+            (labelPrefs.get(item.val) as LabelVisibility) || "warn",
           ])));
         }
       } catch (e) {
