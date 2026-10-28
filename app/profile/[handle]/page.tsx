@@ -12,6 +12,7 @@ import InfiniteScrollSentinel from "@/components/feed/InfiniteScrollSentinel";
 import FollowButton from "@/components/profile/FollowButton";
 import ProfileMoreMenu from "@/components/profile/ProfileMoreMenu";
 import ProfileConnectionsModal from "@/components/profile/ProfileConnectionsModal";
+import ProfileLabelsTab from "@/components/profile/ProfileLabelsTab";
 import TranslatedText from "@/components/content/TranslatedText";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useBookmarks } from "@/hooks/useBookmarks";
@@ -27,7 +28,7 @@ const POST_TABS = ["Posts", "Réponses", "Média", "Vidéos", "Posts aimés"] as
 
 type BaseTab = (typeof BASE_TABS)[number];
 type PostTab = (typeof POST_TABS)[number];
-type ProfileTab = BaseTab | "Listes" | "Kits de démarrage";
+type ProfileTab = BaseTab | "Listes" | "Kits de démarrage" | "Étiquettes";
 type ConnectionsView = "followers" | "following" | null;
 
 type ActorFeedGenerator = {
@@ -96,6 +97,7 @@ export default function ProfilePage() {
 
   const { checked, handle: myHandle } = useRequireAuth();
   const [profile, setProfile] = useState<any>(null);
+  const [isModerationLabeler, setIsModerationLabeler] = useState(false);
   const [lists, setLists] = useState<ManagedList[]>([]);
   const [starterPacks, setStarterPacks] = useState<StarterPackView[]>([]);
   const [actorFeeds, setActorFeeds] = useState<ActorFeedGenerator[]>([]);
@@ -343,11 +345,38 @@ export default function ProfilePage() {
   const visibleTabs = useMemo<ProfileTab[]>(() => {
     const tabs: ProfileTab[] = [...BASE_TABS];
 
+    if (isModerationLabeler) tabs.push("Étiquettes");
     if (lists.length > 0) tabs.push("Listes");
     if (starterPacks.length > 0) tabs.push("Kits de démarrage");
 
     return tabs;
-  }, [lists.length, starterPacks.length]);
+  }, [isModerationLabeler, lists.length, starterPacks.length]);
+
+  useEffect(() => {
+    if (!profile?.did) {
+      setIsModerationLabeler(false);
+      return;
+    }
+    let cancelled = false;
+    async function detectModerationLabeler() {
+      try {
+        const agent = await getReadAgent();
+        const response = await (agent.api.app.bsky.labeler as any).getServices({
+          dids: [profile.did],
+          detailed: true,
+        });
+        const isLabeler = (response?.data?.views || []).some(
+          (service: any) => service?.creator?.did?.toLowerCase() === profile.did.toLowerCase()
+        );
+        if (!cancelled) setIsModerationLabeler(isLabeler);
+      } catch (error) {
+        console.warn("Impossible de vérifier si le profil est un service de modération :", error);
+        if (!cancelled) setIsModerationLabeler(false);
+      }
+    }
+    void detectModerationLabeler();
+    return () => { cancelled = true; };
+  }, [profile?.did]);
 
   useEffect(() => {
     if (!visibleTabs.includes(activeTab)) {
@@ -619,6 +648,10 @@ export default function ProfilePage() {
         </div>
 
         {POST_TABS.includes(activeTab as PostTab) && renderPostList()}
+
+        {activeTab === "Étiquettes" && isModerationLabeler && profile?.did && (
+          <ProfileLabelsTab did={profile.did} />
+        )}
 
         {activeTab === "Fils d'actu" && (
           <div className="p-4 sm:p-5 lg:p-6">
