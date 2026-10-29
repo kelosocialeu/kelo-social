@@ -544,6 +544,7 @@ export default function ProfilePage() {
                 fallback={(targetHandle[0] || "K").toUpperCase()}
                 size="lg"
                 gradient
+                shape={isModerationLabeler ? "square" : "circle"}
               />
             </div>
 
