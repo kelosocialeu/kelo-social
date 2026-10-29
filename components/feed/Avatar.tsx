@@ -3,6 +3,7 @@ interface AvatarProps {
   fallback: string;
   size?: "sm" | "md" | "lg";
   gradient?: boolean;
+  shape?: "circle" | "square";
 }
 
 /**
@@ -16,12 +17,12 @@ interface AvatarProps {
  * de ligne de base) quand elle chevauche un autre élément via une marge
  * négative — comme l'avatar qui chevauche la bannière du profil.
  */
-export default function Avatar({ src, fallback, size = "md", gradient = false }: AvatarProps) {
+export default function Avatar({ src, fallback, size = "md", gradient = false, shape = "circle" }: AvatarProps) {
   const dimension = size === "sm" ? "h-8 w-8 text-xs" : size === "lg" ? "h-24 w-24 text-3xl" : "h-10 w-10 text-sm";
 
   return (
     <div
-      className={`${dimension} relative flex-shrink-0 overflow-hidden rounded-full shadow-sm ${
+      className={`${dimension} relative flex-shrink-0 overflow-hidden ${shape === "square" ? "rounded-2xl" : "rounded-full"} shadow-sm ${
         src ? "bg-kelo-background" : gradient ? "bg-kelo-gradient" : "bg-gradient-to-tr from-gray-700 to-gray-900"
       }`}
     >
