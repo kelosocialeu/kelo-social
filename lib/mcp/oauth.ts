@@ -3,6 +3,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { createAtpAgent } from "@/lib/atproto/client";
 import { discoverAccount, extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
+import { assertPublicHostname } from "@/lib/server/safe-host";
 
 const DEFAULT_SCOPES = ["kelo:read", "kelo:write"];
 const ACCESS_TTL = 15 * 60;
@@ -188,6 +189,12 @@ export function createRefreshToken(input: { did:string; handle:string; pdsUrl:st
 export function verifyMcpAccessToken(token:string) { const payload=readSigned<any>(token); return payload?.kind==="access" ? payload : null; }
 export function verifyMcpRefreshToken(token:string) { const payload=readSigned<any>(token); return payload?.kind==="refresh" ? payload : null; }
 export async function loginForMcp(identifier:string,password:string,authFactorToken?:string) {
+  const normalizedIdentifier = identifier.trim().replace(/^@/, "");
+  if (normalizedIdentifier.startsWith("did:web:")) {
+    await assertPublicHostname(decodeURIComponent(normalizedIdentifier.slice("did:web:".length).split(":")[0]));
+  } else if (!normalizedIdentifier.startsWith("did:")) {
+    await assertPublicHostname(normalizedIdentifier);
+  }
   const discovered=await discoverAccount(identifier);
   const agent=createAtpAgent(discovered.pdsUrl);
   await agent.login({identifier:discovered.identifier,password,...(authFactorToken ? {authFactorToken} : {})} as any);
