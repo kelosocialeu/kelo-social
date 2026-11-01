@@ -31,13 +31,6 @@ async function getCentralRepo() {
   return { agent, repoDid: agent.session.did };
 }
 
-function detectDevice(userAgent: string) {
-  const ua = userAgent.toLowerCase();
-  if (/ipad|tablet/.test(ua)) return "tablette";
-  if (/android|iphone|mobile/.test(ua)) return "mobile";
-  return "ordinateur";
-}
-
 function makeRecordKey(did: string) {
   const time = Date.now().toString(36);
   const random = Math.random().toString(36).slice(2, 10);
@@ -64,7 +57,6 @@ export async function POST(request: Request) {
 
     const { agent, repoDid } = await getCentralRepo();
     const connectedAt = new Date().toISOString();
-    const device = detectDevice(request.headers.get("user-agent") || "");
 
     const result = await agent.api.com.atproto.repo.putRecord({
       repo: repoDid,
@@ -75,9 +67,7 @@ export async function POST(request: Request) {
         $type: LOGIN_ACTIVITY_COLLECTION,
         subjectDid: verified.did,
         subjectHandle: verified.handle,
-        pdsUrl: verified.pdsUrl,
         method,
-        device,
         connectedAt,
       },
     });
