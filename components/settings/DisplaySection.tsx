@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Moon, Sun, Monitor, Type, Sparkles, Palette, Ghost } from "lucide-react";
+import { Check, Moon, Sun, Monitor, Type, Sparkles, Palette } from "lucide-react";
 import {
   DisplayPreferences,
   KeloTheme,
@@ -44,7 +44,7 @@ const CLASSIC_PALETTES: Array<{ key: KeloPalette; label: string }> = [
 ];
 
 export default function DisplaySection() {
-  const [prefs, setPrefs] = useState<DisplayPreferences>(() => ({ theme: "system", textScale: "100", reduceMotion: false, palette: "default", customColor: "#7d4cff", halloweenDecorations: true }));
+  const [prefs, setPrefs] = useState<DisplayPreferences>(() => ({ theme: "system", textScale: "100", reduceMotion: false, palette: "default", customColor: "#7d4cff" }));
 
   useEffect(() => { setPrefs(getDisplayPreferences()); }, []);
 
@@ -116,16 +116,7 @@ export default function DisplaySection() {
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{TEXT_SCALES.map(({ key, label }) => <button key={key} type="button" onClick={() => update({ textScale: key })} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${prefs.textScale === key ? "border-kelo-primary bg-kelo-primary/10 text-kelo-primary" : "border-kelo-border bg-white text-kelo-text hover:bg-kelo-background"}`}>{label}</button>)}</div>
       </section>
 
-      <section className="border-t border-kelo-border pt-6">
-        <div className="flex items-start gap-3 rounded-2xl border border-orange-300/60 bg-gradient-to-r from-orange-50 via-violet-50 to-orange-50 p-4 dark:from-orange-950/30 dark:via-violet-950/30 dark:to-orange-950/30">
-          <Ghost className="mt-0.5 h-5 w-5 shrink-0 text-orange-600" />
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-extrabold text-kelo-text">Décorations d’Halloween 🎃</h3>
-            <p className="mt-1 text-xs leading-5 text-kelo-muted">Profitez des petites décorations saisonnières sur Kelo Social. Vous pouvez les désactiver à tout moment : cela ne change ni votre thème ni votre palette de couleurs.</p>
-          </div>
-          <input type="checkbox" checked={prefs.halloweenDecorations} onChange={(event) => update({ halloweenDecorations: event.target.checked })} className="mt-1 h-5 w-5 shrink-0 accent-orange-500" aria-label="Activer les décorations d’Halloween" />
-        </div>
-      </section>
+
 
       <section className="border-t border-kelo-border pt-6">
         <label className="flex items-center justify-between gap-4 rounded-2xl border border-kelo-border p-4"><div className="flex min-w-0 items-start gap-3"><Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-kelo-primary" /><div><p className="text-sm font-bold text-kelo-text">Réduire les animations</p><p className="mt-1 text-xs leading-5 text-kelo-muted">Désactive la majorité des animations et transitions pour améliorer le confort visuel.</p></div></div><input type="checkbox" checked={prefs.reduceMotion} onChange={(event) => update({ reduceMotion: event.target.checked })} className="h-5 w-5 shrink-0 accent-kelo-primary" /></label>
