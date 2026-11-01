@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { discoverAccount } from "@/lib/atproto/discovery";
 import { checkRequestRateLimit } from "@/lib/server/request-rate-limit";
+import { assertPublicHostname } from "@/lib/server/safe-host";
 
 export const runtime = "nodejs";
 
@@ -51,6 +52,8 @@ export async function POST(request: Request) {
     );
 
     if (identifier) {
+      const normalizedIdentifier = identifier.trim().replace(/^@/, "");
+      if (!normalizedIdentifier.startsWith("did:")) await assertPublicHostname(normalizedIdentifier);
       const account = await discoverAccount(identifier);
       pdsUrl = normalizeOrigin(account.pdsUrl);
     }
