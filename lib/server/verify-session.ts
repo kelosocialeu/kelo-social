@@ -63,6 +63,11 @@ export async function verifySession(value: unknown): Promise<VerifiedSession> {
   const session = parseSession(value);
   let document;
   try {
+    if (session.did.startsWith("did:web:")) {
+      const hostPart = session.did.slice("did:web:".length).split(":")[0];
+      const host = decodeURIComponent(hostPart);
+      await assertPublicHostname(host);
+    }
     document = await resolveDidDocument(session.did);
   } catch {
     throw new SessionVerificationError("Impossible de résoudre le document DID de la session.");
