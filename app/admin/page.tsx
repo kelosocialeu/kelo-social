@@ -140,13 +140,15 @@ export default function AdminPage() {
       setSearchError(null);
 
       try {
-        const response = await fetch(
-          `/api/admin/account-search?q=${encodeURIComponent(query)}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
+        const session = getStoredSession();
+        if (!session) throw new Error("Session administrateur expirée. Reconnectez-vous.");
+        const response = await fetch("/api/admin/account-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+          body: JSON.stringify({ q: query, session }),
+        });
         const data = await response.json();
 
         if (!response.ok) {
