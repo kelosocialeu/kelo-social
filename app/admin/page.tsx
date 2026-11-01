@@ -99,6 +99,9 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [certificationListError, setCertificationListError] = useState<string | null>(null);
   const [identityListError, setIdentityListError] = useState<string | null>(null);
+  const [totalAccounts, setTotalAccounts] = useState<number | null>(null);
+  const [loadingAccountCount, setLoadingAccountCount] = useState(false);
+  const [accountCountError, setAccountCountError] = useState<string | null>(null);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -206,8 +209,32 @@ export default function AdminPage() {
     }
   }
 
+  async function refreshAccountCount() {
+    setLoadingAccountCount(true);
+    setAccountCountError(null);
+    try {
+      const session = getSessionOrThrow();
+      const response = await fetch("/api/admin/account-statistics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ session }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de compter les comptes.");
+      if (typeof data.totalAccounts !== "number" || !Number.isFinite(data.totalAccounts)) {
+        throw new Error("Le PDS a renvoyé un total invalide.");
+      }
+      setTotalAccounts(data.totalAccounts);
+    } catch (countError) {
+      setAccountCountError(countError instanceof Error ? countError.message : "Impossible de compter les comptes.");
+    } finally {
+      setLoadingAccountCount(false);
+    }
+  }
+
   async function refreshAll() {
-    await Promise.all([refreshCertifications(), refreshIdentityVerifications()]);
+    await Promise.all([refreshCertifications(), refreshIdentityVerifications(), refreshAccountCount()]);
   }
 
   const handleLogout = () => {
@@ -438,6 +465,24 @@ export default function AdminPage() {
         </header>
 
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-kelo-border bg-white p-5 shadow-sm">
+            <div>
+              <p className="text-sm font-semibold text-kelo-muted">Comptes enregistrés sur le PDS Kelo</p>
+              <p className="mt-1 text-3xl font-extrabold tabular-nums text-kelo-text">
+                {totalAccounts === null ? "—" : totalAccounts.toLocaleString("fr-BE")}
+              </p>
+              <p className="mt-1 text-xs text-kelo-muted">Nombre de dépôts de comptes recensés sur pds.kelosocial.eu</p>
+              {accountCountError && <p className="mt-2 text-sm text-kelo-danger">{accountCountError}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={refreshAccountCount}
+              disabled={loadingAccountCount}
+              className="rounded-xl border border-kelo-border px-4 py-2 text-sm font-bold text-kelo-text transition hover:bg-kelo-background disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loadingAccountCount ? "Comptage..." : "Actualiser le nombre"}
+            </button>
+          </section>
           <div className="grid gap-4 sm:grid-cols-2">
             <button type="button" onClick={() => router.push("/admin/trust-discovery")} className="rounded-3xl border border-kelo-border bg-white p-5 text-left transition hover:bg-kelo-background/50">
               <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-kelo-gradient text-white"><Bot className="h-5 w-5" /></div><div><h2 className="font-extrabold text-kelo-text">Robot de découverte</h2><p className="text-xs text-kelo-muted">Repérer des comptes susceptibles d’être certifiés grâce aux sources publiques</p></div></div>
