@@ -36,7 +36,7 @@ function isPublicAddress(address: string, family: number): boolean {
   return false;
 }
 
-async function assertPublicHostname(hostname: string): Promise<void> {
+export async function assertPublicHostname(hostname: string): Promise<void> {
   const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (!normalized || normalized === "localhost" || normalized.endsWith(".localhost") ||
       normalized.endsWith(".local") || normalized.endsWith(".internal") || isIP(normalized)) {
