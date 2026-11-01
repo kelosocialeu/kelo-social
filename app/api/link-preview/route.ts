@@ -93,7 +93,6 @@ function requestPinned(target: ValidatedTarget): Promise<{
       lookup: ((_hostname: string, _options: unknown, callback: (error: Error | null, address: string, family: number) => void) => {
         callback(null, target.address, target.family);
       }) as never,
-      servername: net.isIP(target.url.hostname.replace(/^\[|\]$/g, "")) ? undefined : target.url.hostname,
     }, (response) => {
       const chunks: Buffer[] = [];
       let total = 0;
