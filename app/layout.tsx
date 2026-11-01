@@ -5,7 +5,6 @@ import MobileNavigationShell from "@/components/layout/MobileNavigationShell";
 import MobileOrientationLock from "@/components/layout/MobileOrientationLock";
 import DisplayPreferencesBootstrap from "@/components/layout/DisplayPreferencesBootstrap";
 import EmojiCompatibility from "@/components/layout/EmojiCompatibility";
-import HalloweenDecorations from "@/components/layout/HalloweenDecorations";
 import PublicLanguageSelector from "@/components/layout/PublicLanguageSelector";
 import SystemNotificationBootstrap from "@/components/layout/SystemNotificationBootstrap";
 import SystemNotificationWatcher from "@/components/layout/SystemNotificationWatcher";
@@ -80,7 +79,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <TranslationProvider>
             <DisplayPreferencesBootstrap />
-            <HalloweenDecorations />
             <EmojiCompatibility />
             <PublicLanguageSelector />
             <SystemNotificationBootstrap />
