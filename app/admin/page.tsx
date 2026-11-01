@@ -99,9 +99,6 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [certificationListError, setCertificationListError] = useState<string | null>(null);
   const [identityListError, setIdentityListError] = useState<string | null>(null);
-  const [totalAccounts, setTotalAccounts] = useState<number | null>(null);
-  const [loadingAccountCount, setLoadingAccountCount] = useState(false);
-  const [accountCountError, setAccountCountError] = useState<string | null>(null);
 
   useEffect(() => {
     const session = getStoredSession();
