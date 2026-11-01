@@ -236,6 +236,19 @@ export async function loginWithKeloIdSession(session: AtpSession): Promise<AtpSe
     const current = getStoredSession();
     if (!current) throw new AuthError("La session Kelo ID n’a pas pu être enregistrée.");
     if (current.did !== session.did) throw new AuthError("La session Kelo ID ne correspond pas au compte confirmé.");
+    // Le suivi ne transmet que le DID, le handle et la méthode. Aucun jeton
+    // de session ou secret Kelo ID n'est envoyé à l'API de statistiques.
+    try {
+      await fetch("/api/login-activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session: current, method: "qr-kelo-id" }),
+        cache: "no-store",
+        keepalive: true,
+      });
+    } catch (trackingError) {
+      console.warn("Suivi de connexion Kelo ID indisponible :", trackingError);
+    }
     return current;
   } catch (error) {
     if (error instanceof AuthError) throw error;
