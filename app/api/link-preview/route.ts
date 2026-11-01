@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import dns from "node:dns/promises";
 import net from "node:net";
+import http from "node:http";
+import https from "node:https";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,37 +44,79 @@ function isPrivateIp(ip: string): boolean {
   return true;
 }
 
-async function validatePublicUrl(value: string): Promise<URL> {
+type ValidatedTarget = {
+  url: URL;
+  address: string;
+  family: 4 | 6;
+};
+
+async function validatePublicUrl(value: string): Promise<ValidatedTarget> {
   const url = new URL(value);
-
-  if (!["http:", "https:"].includes(url.protocol)) {
-    throw new Error("Protocole non autorisé");
+  if (!["http:", "https:"].includes(url.protocol)) throw new Error("Protocole non autorisé");
+  if (url.username || url.password) throw new Error("Identifiants interdits dans l’URL");
+  if (url.port && !((url.protocol === "http:" && url.port === "80") || (url.protocol === "https:" && url.port === "443"))) {
+    throw new Error("Port non autorisé");
   }
 
-  if (url.username || url.password) {
-    throw new Error("Identifiants interdits dans l’URL");
-  }
-
-  const hostname = url.hostname.toLowerCase();
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (
-    hostname === "localhost" ||
-    hostname.endsWith(".localhost") ||
-    hostname.endsWith(".local")
-  ) {
-    throw new Error("Hôte local interdit");
-  }
+    hostname === "localhost" || hostname.endsWith(".localhost") ||
+    hostname.endsWith(".local") || hostname.endsWith(".internal")
+  ) throw new Error("Hôte local interdit");
 
-  if (net.isIP(hostname)) {
-    if (isPrivateIp(hostname)) throw new Error("Adresse privée interdite");
-    return url;
-  }
-
-  const resolved = await dns.lookup(hostname, { all: true, verbatim: true });
+  const ipFamily = net.isIP(hostname);
+  const resolved = ipFamily
+    ? [{ address: hostname, family: ipFamily }]
+    : await dns.lookup(hostname, { all: true, verbatim: true });
   if (!resolved.length || resolved.some((entry) => isPrivateIp(entry.address))) {
     throw new Error("Adresse non publique");
   }
 
-  return url;
+  const selected = resolved[0];
+  return { url, address: selected.address, family: selected.family as 4 | 6 };
+}
+
+function requestPinned(target: ValidatedTarget): Promise<{
+  status: number;
+  headers: http.IncomingHttpHeaders;
+  body: Buffer;
+}> {
+  return new Promise((resolve, reject) => {
+    const transport = target.url.protocol === "https:" ? https : http;
+    const request = transport.request(target.url, {
+      method: "GET",
+      headers: {
+        "user-agent": "KeloSocial-LinkPreview/1.0",
+        accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
+        "accept-encoding": "identity",
+      },
+      lookup: ((_hostname: string, _options: unknown, callback: (error: Error | null, address: string, family: number) => void) => {
+        callback(null, target.address, target.family);
+      }) as never,
+      servername: net.isIP(target.url.hostname.replace(/^\[|\]$/g, "")) ? undefined : target.url.hostname,
+    }, (response) => {
+      const chunks: Buffer[] = [];
+      let total = 0;
+      response.on("data", (chunk: Buffer | string) => {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        total += buffer.byteLength;
+        if (total > MAX_HTML_BYTES) {
+          request.destroy(new Error("Réponse HTML trop volumineuse"));
+          return;
+        }
+        chunks.push(buffer);
+      });
+      response.on("end", () => resolve({
+        status: response.statusCode || 0,
+        headers: response.headers,
+        body: Buffer.concat(chunks),
+      }));
+      response.on("error", reject);
+    });
+    request.setTimeout(FETCH_TIMEOUT_MS, () => request.destroy(new Error("Délai de réponse dépassé")));
+    request.on("error", reject);
+    request.end();
+  });
 }
 
 function decodeHtml(value: string): string {
@@ -111,57 +155,27 @@ function getTitle(html: string): string {
   return match?.[1] ? decodeHtml(match[1]) : "";
 }
 
-async function fetchHtml(startUrl: URL) {
-  let current = startUrl;
+async function fetchHtml(startUrl: string) {
+  let current = new URL(startUrl);
 
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
-    current = await validatePublicUrl(current.toString());
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    const target = await validatePublicUrl(current.toString());
+    const response = await requestPinned(target);
 
-    try {
-      const response = await fetch(current, {
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          "user-agent": "KeloSocial-LinkPreview/1.0",
-          accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
-        },
-      });
-
-      if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get("location");
-        if (!location || redirect === MAX_REDIRECTS) throw new Error("Trop de redirections");
-        current = new URL(location, current);
-        continue;
-      }
-
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const contentType = response.headers.get("content-type") || "";
-      if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
-        throw new Error("Contenu non HTML");
-      }
-
-      const reader = response.body?.getReader();
-      if (!reader) return { html: "", url: current };
-
-      const chunks: Uint8Array[] = [];
-      let total = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (!value) continue;
-        total += value.byteLength;
-        if (total > MAX_HTML_BYTES) break;
-        chunks.push(value);
-      }
-
-      const buffer = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
-      return { html: buffer.toString("utf8"), url: current };
-    } finally {
-      clearTimeout(timeout);
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.location;
+      if (!location || redirect === MAX_REDIRECTS) throw new Error("Trop de redirections");
+      current = new URL(Array.isArray(location) ? location[0] : location, target.url);
+      continue;
     }
+
+    if (response.status < 200 || response.status >= 300) throw new Error(`HTTP ${response.status}`);
+    const contentType = String(response.headers["content-type"] || "");
+    if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) {
+      throw new Error("Contenu non HTML");
+    }
+
+    return { html: response.body.toString("utf8"), url: target.url };
   }
 
   throw new Error("Redirection impossible");
@@ -172,8 +186,7 @@ export async function GET(request: NextRequest) {
   if (!raw) return NextResponse.json({ error: "URL manquante" }, { status: 400 });
 
   try {
-    const initial = await validatePublicUrl(raw);
-    const { html, url } = await fetchHtml(initial);
+    const { html, url } = await fetchHtml(raw);
     const title = getTitle(html).slice(0, 300) || url.hostname.replace(/^www\./, "");
     const description = getMeta(html, ["og:description", "twitter:description", "description"]).slice(0, 1000);
     const image = getMeta(html, ["og:image", "twitter:image"]);
