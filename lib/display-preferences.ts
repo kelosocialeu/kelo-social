@@ -134,7 +134,7 @@ export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
   reduceMotion: false,
   palette: "default",
   customColor: "#7d4cff",
-  halloweenDecorations: true,
+  halloweenDecorations: false,
 };
 
 export function getDisplayPreferences(): DisplayPreferences {
@@ -157,7 +157,7 @@ export function applyDisplayPreferences(prefs: DisplayPreferences): void {
 
   root.classList.toggle("kelo-theme-dark", dark);
   root.classList.toggle("kelo-reduce-motion", prefs.reduceMotion);
-  root.classList.toggle("kelo-halloween", prefs.halloweenDecorations);
+  root.classList.remove("kelo-halloween");
   root.style.setProperty("--kelo-text-scale", `${Number(prefs.textScale) / 100}`);
   root.style.setProperty("--primary", palette.primary);
   root.style.setProperty("--primary-rgb", palette.primaryRgb);
