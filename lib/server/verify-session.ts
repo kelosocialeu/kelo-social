@@ -1,5 +1,6 @@
 import { AtpAgent } from "@atproto/api";
 import { extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
+import { assertPublicHostname } from "@/lib/server/safe-host";
 
 export interface VerifiedSession {
   did: string;
