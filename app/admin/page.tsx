@@ -100,6 +100,12 @@ export default function AdminPage() {
   const [certificationListError, setCertificationListError] = useState<string | null>(null);
   const [identityListError, setIdentityListError] = useState<string | null>(null);
 
+  type LoginUser = { did: string; handle: string; lastConnectedAt: string; methods: string[] };
+  type LoginStats = { totalUsers: number; passwordUsers: number; qrUsers: number; users: LoginUser[]; retentionDays: number; truncated: boolean };
+  const [loginStats, setLoginStats] = useState<LoginStats | null>(null);
+  const [loadingLoginStats, setLoadingLoginStats] = useState(false);
+  const [loginStatsError, setLoginStatsError] = useState<string | null>(null);
+
   useEffect(() => {
     const session = getStoredSession();
     if (session) setHandle(session.handle);
@@ -208,32 +214,29 @@ export default function AdminPage() {
     }
   }
 
-  async function refreshAccountCount() {
-    setLoadingAccountCount(true);
-    setAccountCountError(null);
+  async function refreshLoginStats() {
+    setLoadingLoginStats(true);
+    setLoginStatsError(null);
     try {
       const session = getSessionOrThrow();
-      const response = await fetch("/api/admin/account-statistics", {
+      const response = await fetch("/api/admin/login-statistics", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({ session }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Impossible de compter les comptes.");
-      if (typeof data.totalAccounts !== "number" || !Number.isFinite(data.totalAccounts)) {
-        throw new Error("Le PDS a renvoyé un total invalide.");
-      }
-      setTotalAccounts(data.totalAccounts);
-    } catch (countError) {
-      setAccountCountError(countError instanceof Error ? countError.message : "Impossible de compter les comptes.");
+      if (!response.ok) throw new Error(data.error || "Impossible de charger les statistiques d’utilisation.");
+      setLoginStats(data as LoginStats);
+    } catch (statsError) {
+      setLoginStatsError(statsError instanceof Error ? statsError.message : "Impossible de charger les statistiques d’utilisation.");
     } finally {
-      setLoadingAccountCount(false);
+      setLoadingLoginStats(false);
     }
   }
 
   async function refreshAll() {
-    await Promise.all([refreshCertifications(), refreshIdentityVerifications(), refreshAccountCount()]);
+    await Promise.all([refreshCertifications(), refreshIdentityVerifications(), refreshLoginStats()]);
   }
 
   const handleLogout = () => {
@@ -464,23 +467,35 @@ export default function AdminPage() {
         </header>
 
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-kelo-border bg-white p-5 shadow-sm">
-            <div>
-              <p className="text-sm font-semibold text-kelo-muted">Comptes enregistrés sur le PDS Kelo</p>
-              <p className="mt-1 text-3xl font-extrabold tabular-nums text-kelo-text">
-                {totalAccounts === null ? "—" : totalAccounts.toLocaleString("fr-BE")}
-              </p>
-              <p className="mt-1 text-xs text-kelo-muted">Nombre de dépôts de comptes recensés sur pds.kelosocial.eu</p>
-              {accountCountError && <p className="mt-2 text-sm text-kelo-danger">{accountCountError}</p>}
+          <section className="space-y-5 rounded-3xl border border-kelo-border bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-extrabold text-kelo-text">Utilisation de Kelo Social</h2>
+                <p className="mt-1 text-sm text-kelo-muted">Connexions réussies conservées pendant {loginStats?.retentionDays ?? 180} jours. Un DID = un utilisateur, même avec plusieurs méthodes.</p>
+              </div>
+              <button type="button" onClick={refreshLoginStats} disabled={loadingLoginStats} className="rounded-xl border border-kelo-border px-4 py-2 text-sm font-bold text-kelo-text transition hover:bg-kelo-background disabled:opacity-50">
+                {loadingLoginStats ? "Actualisation..." : "Actualiser"}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={refreshAccountCount}
-              disabled={loadingAccountCount}
-              className="rounded-xl border border-kelo-border px-4 py-2 text-sm font-bold text-kelo-text transition hover:bg-kelo-background disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loadingAccountCount ? "Comptage..." : "Actualiser le nombre"}
-            </button>
+            {loginStatsError && <p role="alert" className="text-sm text-kelo-danger">{loginStatsError}</p>}
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl bg-kelo-background p-4"><p className="text-xs font-semibold text-kelo-muted">Utilisateurs distincts</p><p className="mt-1 text-3xl font-black tabular-nums">{loginStats ? loginStats.totalUsers.toLocaleString("fr-BE") : "—"}</p></div>
+              <div className="rounded-2xl bg-kelo-background p-4"><p className="text-xs font-semibold text-kelo-muted">Mot de passe</p><p className="mt-1 text-3xl font-black tabular-nums">{loginStats ? loginStats.passwordUsers.toLocaleString("fr-BE") : "—"}</p><p className="text-xs text-kelo-muted">DID distincts</p></div>
+              <div className="rounded-2xl bg-kelo-background p-4"><p className="text-xs font-semibold text-kelo-muted">QR Kelo ID</p><p className="mt-1 text-3xl font-black tabular-nums">{loginStats ? loginStats.qrUsers.toLocaleString("fr-BE") : "—"}</p><p className="text-xs text-kelo-muted">DID distincts</p></div>
+            </div>
+            {loginStats?.truncated && <p className="text-xs text-amber-700">Historique partiellement parcouru : les totaux peuvent être incomplets.</p>}
+            <div>
+              <h3 className="mb-2 text-sm font-extrabold text-kelo-text">Comptes ayant utilisé Kelo Social</h3>
+              <div className="max-h-[420px] divide-y divide-kelo-border overflow-y-auto rounded-2xl border border-kelo-border">
+                {loadingLoginStats && !loginStats ? <p className="p-5 text-sm text-kelo-muted">Chargement...</p> : loginStats?.users.length ? loginStats.users.map((user) => (
+                  <div key={user.did} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                    <div className="min-w-0"><p className="truncate text-sm font-bold">@{user.handle}</p><p className="truncate text-xs text-kelo-muted">{user.did}</p></div>
+                    <div className="text-right"><p className="text-xs font-semibold text-kelo-text">{user.methods.map((method) => method === "password" ? "Mot de passe" : "QR Kelo ID").join(" · ")}</p><p className="text-xs text-kelo-muted">{new Date(user.lastConnectedAt).toLocaleString("fr-BE")}</p></div>
+                  </div>
+                )) : <p className="p-5 text-sm text-kelo-muted">Aucune connexion enregistrée sur la période.</p>}
+              </div>
+            </div>
+            <p className="text-xs leading-relaxed text-kelo-muted">Ces chiffres mesurent l’utilisation réelle de Kelo Social et non le nombre de comptes hébergés sur le PDS. Accès réservé aux administrateurs habilités.</p>
           </section>
           <div className="grid gap-4 sm:grid-cols-2">
             <button type="button" onClick={() => router.push("/admin/trust-discovery")} className="rounded-3xl border border-kelo-border bg-white p-5 text-left transition hover:bg-kelo-background/50">
