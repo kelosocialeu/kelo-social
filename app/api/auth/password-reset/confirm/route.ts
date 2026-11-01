@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { discoverAccount } from "@/lib/atproto/discovery";
+import { checkRequestRateLimit } from "@/lib/server/request-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -9,6 +10,17 @@ function normalizeOrigin(value: string) {
 }
 
 export async function POST(request: Request) {
+  const rate = checkRequestRateLimit(request, "password-reset-confirm", "all", 10, 15 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Trop de tentatives. Veuillez réessayer plus tard." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds), "Cache-Control": "no-store" } }
+    );
+  }
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 16 * 1024) {
+    return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  }
   try {
     const body = await request.json();
     const identifier = String(body?.identifier || "").trim();
