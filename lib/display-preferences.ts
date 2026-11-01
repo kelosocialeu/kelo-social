@@ -133,7 +133,6 @@ export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
   reduceMotion: false,
   palette: "default",
   customColor: "#7d4cff",
-  halloweenDecorations: false,
 };
 
 export function getDisplayPreferences(): DisplayPreferences {
