@@ -83,7 +83,11 @@ export async function POST(request: Request) {
 
     if (identifier) {
       const normalizedIdentifier = identifier.trim().replace(/^@/, "");
-      if (!normalizedIdentifier.startsWith("did:")) await assertPublicHostname(normalizedIdentifier);
+      if (normalizedIdentifier.startsWith("did:web:")) {
+        await assertPublicHostname(decodeURIComponent(normalizedIdentifier.slice("did:web:".length).split(":")[0]));
+      } else if (!normalizedIdentifier.startsWith("did:")) {
+        await assertPublicHostname(normalizedIdentifier);
+      }
       const account = await discoverAccount(identifier);
       targetPdsUrl = normalizeOrigin(account.pdsUrl);
 
