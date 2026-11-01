@@ -6,6 +6,7 @@ import {
 } from "@/lib/atproto/certifications";
 import { listCertificationSuppressions } from "@/lib/atproto/certification-suppressions";
 import { listIdentityVerifications, type IdentityVerificationType } from "@/lib/atproto/identity-verifications";
+import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const APPVIEW_BASE_URL = "https://public.api.bsky.app/xrpc";
 const SEARCH_URL = `${APPVIEW_BASE_URL}/app.bsky.actor.searchActors`;
@@ -108,14 +109,16 @@ async function searchActors(query: string): Promise<SearchActor[]> {
     .slice(0, 25);
 }
 
-export async function GET(request: NextRequest) {
-  const query = cleanQuery(request.nextUrl.searchParams.get("q") || "");
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    await requireAdmin(body?.session);
+    const query = cleanQuery(typeof body?.q === "string" ? body.q : "");
 
   if (query.length < 2) {
     return NextResponse.json({ actors: [] });
   }
 
-  try {
     const [searchedActors, certifications, suppressions, identityVerifications] = await Promise.all([
       searchActors(query),
       listCertifications().catch((error) => {
@@ -191,12 +194,13 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ actors });
+    return NextResponse.json({ actors }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin/account-search]", error);
+    const status = sessionErrorStatus(error);
     return NextResponse.json(
-      { actors: [], error: "Recherche AT Protocol temporairement indisponible." },
-      { status: 502 }
+      { actors: [], error: status === 401 || status === 403 ? (error instanceof Error ? error.message : "Accès refusé.") : "Recherche AT Protocol temporairement indisponible." },
+      { status }
     );
   }
 }
