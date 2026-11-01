@@ -21,7 +21,6 @@ export interface DisplayPreferences {
   reduceMotion: boolean;
   palette: KeloPalette;
   customColor: string;
-  halloweenDecorations: boolean;
 }
 
 type PaletteDefinition = {
