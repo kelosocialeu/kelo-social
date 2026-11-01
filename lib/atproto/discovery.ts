@@ -92,7 +92,6 @@ async function resolveHandleWithWellKnown(
     if (handleUrl.hostname !== handle || handleUrl.port || handleUrl.username || handleUrl.password) {
       throw new Error("Handle invalide.");
     }
-    await assertPublicHostname(handleUrl.hostname);
     const response = await fetch(handleUrl, {
       method: "GET",
       headers: { Accept: "text/plain" },
@@ -185,7 +184,6 @@ export async function resolveDidDocument(
 
   try {
     const documentUrl = new URL(didDocumentUrl);
-    await assertPublicHostname(documentUrl.hostname);
     response = await fetch(documentUrl, {
       method: "GET",
       headers: { Accept: "application/did+ld+json, application/json" },
