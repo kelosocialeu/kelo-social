@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { decideTrustDiscoverySuggestion, getTrustDiscoverySuggestions } from "@/lib/atproto/trust-discovery-worker";
 import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
+import { assertPublicHostname } from "@/lib/atproto/discovery";
 
 const APPVIEW = "https://public.api.bsky.app/xrpc";
 type Source = { label: string; url: string; result: "positive" | "neutral" | "negative" };
@@ -55,10 +56,13 @@ async function inspectWebsite(url: string, handle: string, displayName: string):
   const addSource = (label: string, sourceUrl: string, result: Source["result"]) => sources.push({ label, url: sourceUrl, result });
   try {
     const parsed = new URL(url);
-    if (!["http:", "https:"].includes(parsed.protocol)) return { sources, officialWebsite: undefined, score: 0 };
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")) {
+      return { sources, officialWebsite: undefined, score: 0 };
+    }
+    await assertPublicHostname(parsed.hostname);
     const response = await fetch(parsed.toString(), {
       headers: { "User-Agent": "KeloSocial-TrustDiscovery/1.0" },
-      redirect: "follow",
+      redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
