@@ -38,6 +38,34 @@ type Suggestion = {
 
 let started = false;
 let running = false;
+let authenticationBlocked = false;
+let retryAfter = 0;
+let consecutiveFailures = 0;
+
+function errorStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const value = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } };
+  const status = Number(value.status ?? value.statusCode ?? value.response?.status);
+  return Number.isFinite(status) ? status : undefined;
+}
+
+function retryAfterMs(error: unknown): number {
+  if (!error || typeof error !== "object") return 0;
+  const value = error as { headers?: Headers | Record<string, string>; response?: { headers?: Headers | Record<string, string> } };
+  const headers = value.headers ?? value.response?.headers;
+  let raw: string | null | undefined;
+  if (headers && typeof (headers as Headers).get === "function") {
+    raw = (headers as Headers).get("retry-after");
+  } else if (headers && typeof headers === "object") {
+    const entry = Object.entries(headers).find(([key]) => key.toLowerCase() === "retry-after");
+    raw = entry?.[1];
+  }
+  if (!raw) return 0;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(raw);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
+}
 
 type Decision = "rejected" | "certified" | "trusted-certifier";
 const suggestions = new Map<string, Suggestion>();
@@ -214,7 +242,7 @@ async function inspect(did: string, certified: Set<string>): Promise<Suggestion 
 }
 
 async function consume() {
-  if (running || !PASSWORD) return;
+  if (running || !PASSWORD || authenticationBlocked || Date.now() < retryAfter) return;
   running = true;
   try {
     const { agent, did: adminDid } = await login();
@@ -242,9 +270,7 @@ async function consume() {
           if (processed > 50) { ws.close(); return; }
           if (!certified.has(eventDid) && !decisions.has(eventDid)) {
             const suggestion = await inspect(eventDid, certified);
-            if (suggestion && !decisions.has(eventDid)) {
-              suggestions.set(eventDid, suggestion);
-            }
+            if (suggestion && !decisions.has(eventDid)) suggestions.set(eventDid, suggestion);
           }
         } catch (error) {
           console.error("[trust-discovery-worker] event error", error);
@@ -255,7 +281,19 @@ async function consume() {
     });
     clearTimeout(closeTimer);
     if (lastCursor > cursor) await writeState(agent, adminDid, lastCursor);
+    consecutiveFailures = 0;
+    retryAfter = 0;
   } catch (error) {
+    const status = errorStatus(error);
+    if (status === 401 || status === 403) {
+      authenticationBlocked = true;
+      console.error("[trust-discovery-worker] Authentification refusée. Vérifiez KELO_ADMIN_ATPROTO_IDENTIFIER / KELO_ADMIN_ATPROTO_PASSWORD dans Render. Le worker est suspendu pour éviter les tentatives répétées.");
+    } else {
+      consecutiveFailures += 1;
+      const exponentialDelay = Math.min(30_000 * (2 ** Math.min(consecutiveFailures - 1, 5)), 15 * 60_000);
+      retryAfter = Date.now() + Math.max(exponentialDelay, status === 429 ? retryAfterMs(error) : 0);
+      console.error("[trust-discovery-worker] Échec temporaire; nouvelle tentative différée.", { status, retryInMs: retryAfter - Date.now() });
+    }
     console.error("[trust-discovery-worker]", error);
   } finally {
     running = false;
@@ -266,5 +304,5 @@ export function startTrustDiscoveryWorker() {
   if (started || !PASSWORD) return;
   started = true;
   void consume();
-  setInterval(() => void consume(), 30_000);
+  setInterval(() => void consume(), 15_000);
 }
