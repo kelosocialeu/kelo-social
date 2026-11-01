@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { decideTrustDiscoverySuggestion, getTrustDiscoverySuggestions } from "@/lib/atproto/trust-discovery-worker";
 import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
-import { assertPublicHostname } from "@/lib/atproto/discovery";
+import { assertPublicHostname } from "@/lib/server/safe-host";
 
 const APPVIEW = "https://public.api.bsky.app/xrpc";
 type Source = { label: string; url: string; result: "positive" | "neutral" | "negative" };
