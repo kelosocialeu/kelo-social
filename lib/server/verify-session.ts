@@ -1,3 +1,5 @@
+import "server-only";
+
 import { AtpAgent } from "@atproto/api";
 import { extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
 import { assertPublicHostname } from "@/lib/server/safe-host";
@@ -47,8 +49,18 @@ function parseSession(value: unknown): SessionCredentials {
   };
 }
 
+// Administrateur principal Kelo Social : identité AT Protocol vérifiée.
+// Le DID est volontairement déclaré côté serveur, jamais dans le bundle client.
+const BUILTIN_ADMIN_DIDS = new Set<string>([
+  "did:plc:imrzw2qx5suox3y5pmcz5z57",
+]);
+const BUILTIN_ADMIN_PDS_URL = "https://pds.kelosocial.eu";
+
 function configuredAdminDids(): Set<string> {
-  return new Set((process.env.ADMIN_DIDS || "").split(",").map(normalizeDid).filter(Boolean));
+  return new Set([
+    ...BUILTIN_ADMIN_DIDS,
+    ...(process.env.ADMIN_DIDS || "").split(",").map(normalizeDid).filter(Boolean),
+  ]);
 }
 
 if (process.env.ADMIN_HANDLES?.trim()) {
@@ -82,6 +94,10 @@ export async function verifySession(value: unknown): Promise<VerifiedSession> {
     pdsUrl = extractPdsUrl(document);
   } catch {
     throw new SessionVerificationError("Aucun PDS officiel valide n’est déclaré pour ce DID.");
+  }
+
+  if (isAdminDid(session.did) && pdsUrl !== BUILTIN_ADMIN_PDS_URL) {
+    throw new SessionVerificationError("Le compte administrateur doit être authentifié auprès du PDS officiel Kelo Social.");
   }
 
   const agent = new AtpAgent({ service: pdsUrl });
