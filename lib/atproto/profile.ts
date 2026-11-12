@@ -140,7 +140,7 @@ export async function getActorProfile(actor: string) {
             })).data.value
           );
           profileLinks = Array.isArray((linksRecord as any)?.links)
-            ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string")
+            ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string").map((link: any) => ({ label: link.label, url: link.url, kind: link.kind || "website", gradient: link.gradient || "blue-purple" }))
             : [];
         } catch { /* Aucun lien Kelo enregistré. */ }
       }
