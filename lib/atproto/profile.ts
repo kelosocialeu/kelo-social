@@ -129,21 +129,28 @@ export async function getActorProfile(actor: string) {
         }
       } catch { /* Certains PDS/AppViews ne prennent pas encore en charge les liens natifs. */ }
 
-      if (profileLinks.length === 0) {
-        try {
-          const linksRecord = await readWithPublicFallback(
-            async (agent) => (await agent.api.com.atproto.repo.getRecord({
-              repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
-            })).data.value,
-            async (agent) => (await agent.api.com.atproto.repo.getRecord({
-              repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
-            })).data.value
-          );
-          profileLinks = Array.isArray((linksRecord as any)?.links)
-            ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string").map((link: any) => ({ label: link.label, url: link.url, kind: link.kind || "website", gradient: link.gradient || "blue-purple" }))
-            : [];
-        } catch { /* Aucun lien Kelo enregistré. */ }
-      }
+      try {
+        const linksRecord = await readWithPublicFallback(
+          async (agent) => (await agent.api.com.atproto.repo.getRecord({
+            repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
+          })).data.value,
+          async (agent) => (await agent.api.com.atproto.repo.getRecord({
+            repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
+          })).data.value
+        );
+        const customLinks = Array.isArray((linksRecord as any)?.links)
+          ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string")
+          : [];
+        if (profileLinks.length === 0) {
+          profileLinks = customLinks.map((link: any) => ({ label: link.label, url: link.url, kind: link.kind || "website", gradient: link.gradient || "blue-purple" }));
+        } else {
+          const customByUrl = new Map(customLinks.map((link: any) => [link.url, link]));
+          profileLinks = profileLinks.map((link) => {
+            const custom: any = customByUrl.get(link.url);
+            return custom ? { ...link, kind: custom.kind || "website", gradient: custom.gradient || "blue-purple" } : link;
+          });
+        }
+      } catch { /* Aucun lien Kelo enregistré. */ }
       if (profileWebsite && !profileLinks.some((link) => link.url === profileWebsite)) {
         profileLinks.unshift({ label: "Site web", url: profileWebsite });
       }
