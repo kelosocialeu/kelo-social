@@ -18,6 +18,7 @@ import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useInfiniteFeed } from "@/hooks/useInfiniteFeed";
 import { getActorProfile, getActorFeed } from "@/lib/atproto/profile";
+import { isModerationLabelerAccount } from "@/lib/atproto/moderation";
 import { getReadAgent } from "@/lib/atproto/read-agent";
 import { deleteOwnPost } from "@/lib/atproto/posts";
 import { getActorLists, ManagedList } from "@/lib/atproto/lists";
@@ -359,20 +360,8 @@ export default function ProfilePage() {
     }
     let cancelled = false;
     async function detectModerationLabeler() {
-      try {
-        const agent = await getReadAgent();
-        const response = await (agent.api.app.bsky.labeler as any).getServices({
-          dids: [profile.did],
-          detailed: true,
-        });
-        const isLabeler = (response?.data?.views || []).some(
-          (service: any) => service?.creator?.did?.toLowerCase() === profile.did.toLowerCase()
-        );
-        if (!cancelled) setIsModerationLabeler(isLabeler);
-      } catch (error) {
-        console.warn("Impossible de vérifier si le profil est un service de modération :", error);
-        if (!cancelled) setIsModerationLabeler(false);
-      }
+      const isLabeler = await isModerationLabelerAccount(profile.did);
+      if (!cancelled) setIsModerationLabeler(isLabeler);
     }
     void detectModerationLabeler();
     return () => { cancelled = true; };
@@ -592,6 +581,17 @@ export default function ProfilePage() {
 
           {profile?.description && (
             <TranslatedText text={profile.description} className="mt-3 text-kelo-text" />
+          )}
+
+          {Array.isArray(profile?.keloLinks) && profile.keloLinks.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {profile.keloLinks.map((link: { label: string; url: string }, index: number) => (
+                <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="inline-flex max-w-full items-center gap-2 rounded-full border border-kelo-border bg-kelo-background px-3 py-2 text-sm font-semibold text-kelo-primary transition hover:border-kelo-primary hover:bg-kelo-primary/5">
+                  <span className="truncate">{link.label}</span>
+                  <span aria-hidden="true" className="text-xs">↗</span>
+                </a>
+              ))}
+            </div>
           )}
 
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
