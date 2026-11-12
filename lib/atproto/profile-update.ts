@@ -6,9 +6,14 @@ export const PROFILE_DISPLAY_NAME_LIMIT = 64;
 export const PROFILE_BIO_LIMIT = 2560;
 export const PROFILE_IMAGE_MAX_BYTES = 1_000_000;
 
+export type ProfileLinkKind = "website" | "payment" | "donation";
+export type ProfileLinkGradient = "blue-purple" | "pink-orange" | "green-blue" | "gold-pink" | "violet-cyan";
+
 export interface ProfileLink {
   label: string;
   url: string;
+  kind?: ProfileLinkKind;
+  gradient?: ProfileLinkGradient;
 }
 
 export interface ProfileUpdateInput {
@@ -48,7 +53,9 @@ function validateText(input: ProfileUpdateInput) {
     try { parsed = new URL(rawUrl.startsWith("www.") ? `https://${rawUrl}` : rawUrl); }
     catch { throw new Error("Une adresse de lien est invalide."); }
     if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Les liens doivent utiliser HTTPS ou HTTP.");
-    return { label, url: parsed.toString() };
+    const kind = (["website", "payment", "donation"].includes(String(link.kind)) ? link.kind : "website") as ProfileLinkKind;
+    const gradient = (["blue-purple", "pink-orange", "green-blue", "gold-pink", "violet-cyan"].includes(String(link.gradient)) ? link.gradient : "blue-purple") as ProfileLinkGradient;
+    return { label, url: parsed.toString(), kind, gradient };
   }).filter(Boolean) as ProfileLink[];
   if (links.length > 5) throw new Error("Vous pouvez ajouter jusqu’à 5 liens.");
   if (new Set(links.map((link) => link.url)).size !== links.length) throw new Error("Chaque lien doit être unique.");
