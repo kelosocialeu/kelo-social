@@ -13,6 +13,7 @@ import PostCard from "@/components/feed/PostCard";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { getStoredSession } from "@/services/auth.service";
+import { isModerationLabelerAccount } from "@/lib/atproto/moderation";
 import {
   searchNetworkActorsPage,
   searchNetworkPostsPage,
