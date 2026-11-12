@@ -23,6 +23,7 @@ import {
 } from "@/lib/atproto/posts";
 import { editOwnPost } from "@/lib/atproto/edit-post";
 import { useIdentityVerification } from "@/hooks/useIdentityVerification";
+import { isModerationLabelerAccount } from "@/lib/atproto/moderation";
 
 interface PostCardProps {
   post: any;
@@ -84,6 +85,7 @@ export default function PostCard({
   const router = useRouter();
   const { dialogOpen, requireVerification, closeDialog } = useIdentityVerification();
   const handle = post.author?.handle;
+  const [isModerationAccount, setIsModerationAccount] = useState(false);
 
   const [liked, setLiked] = useState(!!post.viewer?.like);
   const [likeUri, setLikeUri] = useState<string | null>(post.viewer?.like || null);
@@ -103,6 +105,14 @@ export default function PostCard({
   const [localText, setLocalText] = useState(post.record?.text || "");
   const [localFacets, setLocalFacets] = useState(post.record?.facets);
   const [localCid, setLocalCid] = useState(post.cid);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isModerationLabelerAccount(post.author?.did).then((result) => {
+      if (!cancelled) setIsModerationAccount(result);
+    });
+    return () => { cancelled = true; };
+  }, [post.author?.did]);
 
   useEffect(() => {
     setLiked(!!post.viewer?.like);
@@ -278,7 +288,7 @@ export default function PostCard({
           onClick={(event) => event.stopPropagation()}
           className="flex-shrink-0 self-start rounded-full ring-1 ring-kelo-border"
         >
-          <Avatar src={post.author?.avatar} fallback={handle ? handle[0].toUpperCase() : "U"} />
+          <Avatar src={post.author?.avatar} fallback={handle ? handle[0].toUpperCase() : "U"} shape={isModerationAccount ? "square" : "circle"} />
         </Link>
 
         <div className="min-w-0 flex-grow">
