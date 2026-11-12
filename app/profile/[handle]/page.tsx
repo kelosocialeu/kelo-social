@@ -585,12 +585,27 @@ export default function ProfilePage() {
 
           {Array.isArray(profile?.keloLinks) && profile.keloLinks.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {profile.keloLinks.map((link: { label: string; url: string }, index: number) => (
-                <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="inline-flex max-w-full items-center gap-2 rounded-full border border-kelo-border bg-kelo-background px-3 py-2 text-sm font-semibold text-kelo-primary transition hover:border-kelo-primary hover:bg-kelo-primary/5">
-                  <span className="truncate">{link.label}</span>
-                  <span aria-hidden="true" className="text-xs">↗</span>
-                </a>
-              ))}
+              {profile.keloLinks.map((link: { label: string; url: string; kind?: "website" | "payment" | "donation"; gradient?: string }, index: number) => {
+                let hostname = "";
+                try { hostname = new URL(link.url).hostname; } catch { /* URL déjà validée lors de l’enregistrement */ }
+                const gradients: Record<string, string> = {
+                  "blue-purple": "linear-gradient(120deg,#2563eb,#8b5cf6)",
+                  "pink-orange": "linear-gradient(120deg,#ec4899,#f97316)",
+                  "green-blue": "linear-gradient(120deg,#10b981,#0ea5e9)",
+                  "gold-pink": "linear-gradient(120deg,#f59e0b,#ec4899)",
+                  "violet-cyan": "linear-gradient(120deg,#8b5cf6,#06b6d4)",
+                };
+                const highlighted = link.kind === "payment" || link.kind === "donation";
+                return (
+                  <a key={`${link.url}-${index}`} href={link.url} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition ${highlighted ? "border-transparent text-white shadow-sm" : "border-kelo-border bg-kelo-background text-kelo-primary hover:border-kelo-primary hover:bg-kelo-primary/5"}`} style={highlighted ? { backgroundImage: gradients[link.gradient || "blue-purple"] || gradients["blue-purple"] } : undefined}>
+                    {hostname && <img src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`} alt="" width={18} height={18} loading="lazy" className="h-[18px] w-[18px] shrink-0 rounded-sm bg-white object-contain" />}
+                    <span className="truncate">{link.label}</span>
+                    {link.kind === "payment" && <span className="text-[10px] font-extrabold uppercase tracking-wide">Paiement</span>}
+                    {link.kind === "donation" && <span className="text-[10px] font-extrabold uppercase tracking-wide">Don</span>}
+                    <span aria-hidden="true" className="text-xs">↗</span>
+                  </a>
+                );
+              })}
             </div>
           )}
 
