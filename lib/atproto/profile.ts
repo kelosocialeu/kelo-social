@@ -92,20 +92,62 @@ export async function getActorProfile(actor: string) {
       );
 
       let profileLinks: Array<{ label: string; url: string }> = [];
+      let profileWebsite = "";
       try {
-        const linksRecord = await readWithPublicFallback(
+        const profileRecord = await readWithPublicFallback(
           async (agent) => (await agent.api.com.atproto.repo.getRecord({
-            repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
-          })).data.value,
+            repo: data.did, collection: PROFILE_COLLECTION, rkey: "self",
+          })).data,
           async (agent) => (await agent.api.com.atproto.repo.getRecord({
-            repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
-          })).data.value
+            repo: data.did, collection: PROFILE_COLLECTION, rkey: "self",
+          })).data
         );
-        profileLinks = Array.isArray((linksRecord as any)?.links)
-          ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string")
-          : [];
-      } catch { /* Les anciens profils n'ont simplement aucun lien Kelo. */ }
-      const enrichedData = { ...data, keloLinks: profileLinks };
+        const rawProfile = profileRecord?.value as any;
+        profileWebsite = typeof rawProfile?.website === "string" ? rawProfile.website : "";
+        const orderedRefs = Array.isArray(rawProfile?.links) ? rawProfile.links : [];
+        if (orderedRefs.length > 0) {
+          const records = await readWithPublicFallback(
+            async (agent) => (await agent.api.com.atproto.repo.listRecords({
+              repo: data.did, collection: "app.bsky.actor.link", limit: 100,
+            })).data.records,
+            async (agent) => (await agent.api.com.atproto.repo.listRecords({
+              repo: data.did, collection: "app.bsky.actor.link", limit: 100,
+            })).data.records
+          );
+          const byUri = new Map((records || []).map((record: any) => [record.uri, record]));
+          profileLinks = orderedRefs.map((ref: any) => {
+            const record: any = byUri.get(ref?.uri);
+            const value = record?.value || {};
+            if (typeof value.url !== "string") return null;
+            let label = typeof value.title === "string" && value.title.trim() ? value.title.trim() : "";
+            if (!label) {
+              try { label = new URL(value.url).hostname.replace(/^www\\./, ""); }
+              catch { label = value.url; }
+            }
+            return { label, url: value.url };
+          }).filter(Boolean) as Array<{ label: string; url: string }>;
+        }
+      } catch { /* Certains PDS/AppViews ne prennent pas encore en charge les liens natifs. */ }
+
+      if (profileLinks.length === 0) {
+        try {
+          const linksRecord = await readWithPublicFallback(
+            async (agent) => (await agent.api.com.atproto.repo.getRecord({
+              repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
+            })).data.value,
+            async (agent) => (await agent.api.com.atproto.repo.getRecord({
+              repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
+            })).data.value
+          );
+          profileLinks = Array.isArray((linksRecord as any)?.links)
+            ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string")
+            : [];
+        } catch { /* Aucun lien Kelo enregistré. */ }
+      }
+      if (profileWebsite && !profileLinks.some((link) => link.url === profileWebsite)) {
+        profileLinks.unshift({ label: "Site web", url: profileWebsite });
+      }
+      const enrichedData = { ...data, website: profileWebsite || data.website, keloLinks: profileLinks };
 
       profileCache.set(normalizedActor, {
         value: enrichedData,
