@@ -344,9 +344,9 @@ export default function ProfilePage() {
     : posts;
 
   const visibleTabs = useMemo<ProfileTab[]>(() => {
-    const tabs: ProfileTab[] = [...BASE_TABS];
-
-    if (isModerationLabeler) tabs.push("Étiquettes");
+    const tabs: ProfileTab[] = isModerationLabeler
+      ? ["Étiquettes", ...BASE_TABS]
+      : [...BASE_TABS];
     if (lists.length > 0) tabs.push("Listes");
     if (starterPacks.length > 0) tabs.push("Kits de démarrage");
 
@@ -366,6 +366,10 @@ export default function ProfilePage() {
     void detectModerationLabeler();
     return () => { cancelled = true; };
   }, [profile?.did]);
+
+  useEffect(() => {
+    if (isModerationLabeler) setActiveTab("Étiquettes");
+  }, [isModerationLabeler, profile?.did]);
 
   useEffect(() => {
     if (!visibleTabs.includes(activeTab)) {
