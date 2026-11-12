@@ -91,8 +91,24 @@ export async function getActorProfile(actor: string) {
         }
       );
 
+      let profileLinks: Array<{ label: string; url: string }> = [];
+      try {
+        const linksRecord = await readWithPublicFallback(
+          async (agent) => (await agent.api.com.atproto.repo.getRecord({
+            repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
+          })).data.value,
+          async (agent) => (await agent.api.com.atproto.repo.getRecord({
+            repo: data.did, collection: "eu.kelosocial.profile.links", rkey: "self",
+          })).data.value
+        );
+        profileLinks = Array.isArray((linksRecord as any)?.links)
+          ? (linksRecord as any).links.filter((link: any) => typeof link?.label === "string" && typeof link?.url === "string")
+          : [];
+      } catch { /* Les anciens profils n'ont simplement aucun lien Kelo. */ }
+      const enrichedData = { ...data, keloLinks: profileLinks };
+
       profileCache.set(normalizedActor, {
-        value: data,
+        value: enrichedData,
         expiresAt: Date.now() + PROFILE_CACHE_MS,
       });
 
@@ -100,12 +116,12 @@ export async function getActorProfile(actor: string) {
       // même profil sans refaire une requête réseau.
       if (data?.did) {
         profileCache.set(normalizeActor(data.did), {
-          value: data,
+          value: enrichedData,
           expiresAt: Date.now() + PROFILE_CACHE_MS,
         });
       }
 
-      return data;
+      return enrichedData;
     } catch (error) {
       // Un ancien profil en cache vaut mieux qu'un faux "introuvable" quand
       // un PDS ou l'AppView subit une panne temporaire.
