@@ -1,8 +1,33 @@
 import { getAuthenticatedAgent } from "@/services/auth.service";
+import { getReadAgent } from "@/lib/atproto/read-agent";
 
 const MODERATION_LABELER_DID =
   process.env.NEXT_PUBLIC_MODERATION_LABELER_DID?.trim() ||
   "did:plc:ar7c4by46qjdydhdevvrndac";
+
+const labelerStatusCache = new Map<string, boolean>();
+const labelerStatusPending = new Map<string, Promise<boolean>>();
+
+export async function isModerationLabelerAccount(did?: string | null): Promise<boolean> {
+  const normalized = did?.trim().toLowerCase();
+  if (!normalized) return false;
+  if (labelerStatusCache.has(normalized)) return labelerStatusCache.get(normalized)!;
+  const pending = labelerStatusPending.get(normalized);
+  if (pending) return pending;
+  const request = (async () => {
+    try {
+      const agent = await getReadAgent();
+      const response = await (agent.api.app.bsky.labeler as any).getServices({ dids: [normalized], detailed: true });
+      const result = (response?.data?.views || []).some((service: any) => service?.creator?.did?.toLowerCase() === normalized);
+      labelerStatusCache.set(normalized, result);
+      return result;
+    } catch {
+      return false;
+    }
+  })().finally(() => labelerStatusPending.delete(normalized));
+  labelerStatusPending.set(normalized, request);
+  return request;
+}
 
 const BLOCK_CACHE_KEY = "kelo-blocked-accounts";
 let blockedAccounts = new Map<string, string>();
