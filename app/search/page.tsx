@@ -49,6 +49,7 @@ function SearchContent() {
   const [actorError, setActorError] = useState<string | null>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [actors, setActors] = useState<any[]>([]);
+  const [moderationActorDids, setModerationActorDids] = useState<Set<string>>(new Set());
   const [postCursor, setPostCursor] = useState<string | undefined>();
   const [actorCursor, setActorCursor] = useState<string | undefined>();
   const { isBookmarked, toggleBookmark } = useBookmarks();
@@ -109,6 +110,24 @@ function SearchContent() {
 
     return () => window.clearTimeout(timeout);
   }, [query]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const candidates = actors.filter((actor: any) => actor?.did && !moderationActorDids.has(actor.did));
+    if (candidates.length === 0) return;
+    void Promise.all(candidates.map(async (actor: any) => ({
+      did: actor.did,
+      isModeration: await isModerationLabelerAccount(actor.did),
+    }))).then((results) => {
+      if (cancelled) return;
+      setModerationActorDids((current) => {
+        const next = new Set(current);
+        results.forEach(({ did, isModeration }) => { if (isModeration) next.add(did); });
+        return next;
+      });
+    });
+    return () => { cancelled = true; };
+  }, [actors, moderationActorDids]);
 
   const loadMorePosts = async () => {
     if (!postCursor || loadingMore) return;
@@ -207,7 +226,7 @@ function SearchContent() {
             <div className="divide-y divide-kelo-border">
               {actors.length > 0 ? actors.map((actor: any) => (
                 <Link key={actor.did} href={`/profile/${actor.handle}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
-                  <Avatar src={actor.avatar} fallback={actor.handle?.[0]?.toUpperCase() || "U"} />
+                  <Avatar src={actor.avatar} fallback={actor.handle?.[0]?.toUpperCase() || "U"} shape={moderationActorDids.has(actor.did) ? "square" : "circle"} />
                   <div className="min-w-0 flex-grow">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <p className="max-w-full truncate text-sm font-bold text-kelo-text">{actor.displayName || actor.handle}</p>
