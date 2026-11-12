@@ -50,6 +50,7 @@ function SearchContent() {
   const [posts, setPosts] = useState<any[]>([]);
   const [actors, setActors] = useState<any[]>([]);
   const [moderationActorDids, setModerationActorDids] = useState<Set<string>>(new Set());
+  const [checkedActorDids, setCheckedActorDids] = useState<Set<string>>(new Set());
   const [postCursor, setPostCursor] = useState<string | undefined>();
   const [actorCursor, setActorCursor] = useState<string | undefined>();
   const { isBookmarked, toggleBookmark } = useBookmarks();
@@ -113,13 +114,14 @@ function SearchContent() {
 
   useEffect(() => {
     let cancelled = false;
-    const candidates = actors.filter((actor: any) => actor?.did && !moderationActorDids.has(actor.did));
+    const candidates = actors.filter((actor: any) => actor?.did && !checkedActorDids.has(actor.did));
     if (candidates.length === 0) return;
     void Promise.all(candidates.map(async (actor: any) => ({
       did: actor.did,
       isModeration: await isModerationLabelerAccount(actor.did),
     }))).then((results) => {
       if (cancelled) return;
+      setCheckedActorDids((current) => new Set([...current, ...results.map(({ did }) => did)]));
       setModerationActorDids((current) => {
         const next = new Set(current);
         results.forEach(({ did, isModeration }) => { if (isModeration) next.add(did); });
@@ -127,7 +129,7 @@ function SearchContent() {
       });
     });
     return () => { cancelled = true; };
-  }, [actors, moderationActorDids]);
+  }, [actors, checkedActorDids]);
 
   const loadMorePosts = async () => {
     if (!postCursor || loadingMore) return;
