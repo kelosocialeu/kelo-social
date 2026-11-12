@@ -67,6 +67,7 @@ export default function EditProfileModal({
 }: EditProfileModalProps) {
   const [displayName, setDisplayName] = useState("");
   const [description, setDescription] = useState("");
+  const [links, setLinks] = useState<Array<{ label: string; url: string }>>([]);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -80,6 +81,7 @@ export default function EditProfileModal({
     if (!open) return;
     setDisplayName(profile?.displayName || "");
     setDescription(profile?.description || "");
+    setLinks(Array.isArray(profile?.keloLinks) ? profile.keloLinks.map((link: any) => ({ label: link.label || "", url: link.url || "" })) : []);
     setAvatarFile(null);
     setBannerFile(null);
     setError("");
@@ -167,6 +169,7 @@ export default function EditProfileModal({
       const updated = await updateOwnProfile({
         displayName,
         description,
+        links,
         avatar: avatarFile,
         banner: bannerFile,
       });
@@ -325,6 +328,27 @@ export default function EditProfileModal({
                 </div>
               )}
             </div>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <label className="text-sm font-bold">Liens du profil</label>
+              <span className="text-xs text-kelo-muted">{links.length}/5</span>
+            </div>
+            <p className="mb-3 text-xs text-kelo-muted">Ces liens sont synchronisés sur votre compte AT Protocol et apparaissent sous votre biographie.</p>
+            <div className="space-y-3">
+              {links.map((link, index) => (
+                <div key={index} className="rounded-2xl border border-kelo-border p-3">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-kelo-muted">Lien {index + 1}</span>
+                    <button type="button" onClick={() => setLinks((current) => current.filter((_, i) => i !== index))} className="text-xs font-bold text-kelo-danger">Supprimer</button>
+                  </div>
+                  <input value={link.label} onChange={(event) => setLinks((current) => current.map((item, i) => i === index ? { ...item, label: event.target.value } : item))} maxLength={40} placeholder="Nom du lien (ex. Site web)" className="mb-2 w-full rounded-xl border border-kelo-border px-3 py-2 text-sm outline-none focus:border-kelo-primary" />
+                  <input value={link.url} onChange={(event) => setLinks((current) => current.map((item, i) => i === index ? { ...item, url: event.target.value } : item))} type="url" placeholder="https://exemple.com" className="w-full rounded-xl border border-kelo-border px-3 py-2 text-sm outline-none focus:border-kelo-primary" />
+                </div>
+              ))}
+            </div>
+            {links.length < 5 && <button type="button" onClick={() => setLinks((current) => [...current, { label: "", url: "" }])} className="mt-3 rounded-full border border-kelo-primary px-4 py-2 text-sm font-bold text-kelo-primary transition hover:bg-kelo-primary/5">+ Ajouter un lien</button>}
           </div>
 
           {error && (
