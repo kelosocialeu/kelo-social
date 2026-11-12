@@ -67,7 +67,7 @@ export default function EditProfileModal({
 }: EditProfileModalProps) {
   const [displayName, setDisplayName] = useState("");
   const [description, setDescription] = useState("");
-  const [links, setLinks] = useState<Array<{ label: string; url: string }>>([]);
+  const [links, setLinks] = useState<Array<{ label: string; url: string; kind: "website" | "payment" | "donation"; gradient: "blue-purple" | "pink-orange" | "green-blue" | "gold-pink" | "violet-cyan" }>>([]);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -81,7 +81,7 @@ export default function EditProfileModal({
     if (!open) return;
     setDisplayName(profile?.displayName || "");
     setDescription(profile?.description || "");
-    setLinks(Array.isArray(profile?.keloLinks) ? profile.keloLinks.map((link: any) => ({ label: link.label || "", url: link.url || "" })) : []);
+    setLinks(Array.isArray(profile?.keloLinks) ? profile.keloLinks.map((link: any) => ({ label: link.label || "", url: link.url || "", kind: link.kind || "website", gradient: link.gradient || "blue-purple" })) : []);
     setAvatarFile(null);
     setBannerFile(null);
     setError("");
@@ -345,10 +345,25 @@ export default function EditProfileModal({
                   </div>
                   <input value={link.label} onChange={(event) => setLinks((current) => current.map((item, i) => i === index ? { ...item, label: event.target.value } : item))} maxLength={40} placeholder="Nom du lien (ex. Site web)" className="mb-2 w-full rounded-xl border border-kelo-border px-3 py-2 text-sm outline-none focus:border-kelo-primary" />
                   <input value={link.url} onChange={(event) => setLinks((current) => current.map((item, i) => i === index ? { ...item, url: event.target.value } : item))} type="url" placeholder="https://exemple.com" className="w-full rounded-xl border border-kelo-border px-3 py-2 text-sm outline-none focus:border-kelo-primary" />
+                  <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <select value={link.kind} onChange={(event) => setLinks((current) => current.map((item, i) => i === index ? { ...item, kind: event.target.value as typeof item.kind } : item))} className="w-full rounded-xl border border-kelo-border bg-white px-3 py-2 text-sm">
+                      <option value="website">Lien classique</option>
+                      <option value="payment">Paiement</option>
+                      <option value="donation">Don / soutien</option>
+                    </select>
+                    <select value={link.gradient} onChange={(event) => setLinks((current) => current.map((item, i) => i === index ? { ...item, gradient: event.target.value as typeof item.gradient } : item))} className="w-full rounded-xl border border-kelo-border bg-white px-3 py-2 text-sm">
+                      <option value="blue-purple">Bleu → violet</option>
+                      <option value="pink-orange">Rose → orange</option>
+                      <option value="green-blue">Vert → bleu</option>
+                      <option value="gold-pink">Doré → rose</option>
+                      <option value="violet-cyan">Violet → cyan</option>
+                    </select>
+                  </div>
+                  <div className="mt-2 h-2 rounded-full" style={{ backgroundImage: ({ "blue-purple": "linear-gradient(90deg,#2563eb,#8b5cf6)", "pink-orange": "linear-gradient(90deg,#ec4899,#f97316)", "green-blue": "linear-gradient(90deg,#10b981,#0ea5e9)", "gold-pink": "linear-gradient(90deg,#f59e0b,#ec4899)", "violet-cyan": "linear-gradient(90deg,#8b5cf6,#06b6d4)" } as Record<string,string>)[link.gradient] }} />
                 </div>
               ))}
             </div>
-            {links.length < 5 && <button type="button" onClick={() => setLinks((current) => [...current, { label: "", url: "" }])} className="mt-3 rounded-full border border-kelo-primary px-4 py-2 text-sm font-bold text-kelo-primary transition hover:bg-kelo-primary/5">+ Ajouter un lien</button>}
+            {links.length < 5 && <button type="button" onClick={() => setLinks((current) => [...current, { label: "", url: "", kind: "website", gradient: "blue-purple" }])} className="mt-3 rounded-full border border-kelo-primary px-4 py-2 text-sm font-bold text-kelo-primary transition hover:bg-kelo-primary/5">+ Ajouter un lien</button>}
           </div>
 
           {error && (
