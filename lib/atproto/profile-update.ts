@@ -6,9 +6,15 @@ export const PROFILE_DISPLAY_NAME_LIMIT = 64;
 export const PROFILE_BIO_LIMIT = 2560;
 export const PROFILE_IMAGE_MAX_BYTES = 1_000_000;
 
+export interface ProfileLink {
+  label: string;
+  url: string;
+}
+
 export interface ProfileUpdateInput {
   displayName: string;
   description: string;
+  links?: ProfileLink[];
   avatar?: File | null;
   banner?: File | null;
 }
@@ -33,7 +39,21 @@ function validateText(input: ProfileUpdateInput) {
     );
   }
 
-  return { displayName, description };
+  const links = (input.links || []).map((link) => {
+    const label = String(link.label || "").trim().slice(0, 40);
+    const rawUrl = String(link.url || "").trim();
+    if (!label && !rawUrl) return null;
+    if (!label || !rawUrl) throw new Error("Chaque lien doit avoir un nom et une adresse.");
+    let parsed: URL;
+    try { parsed = new URL(rawUrl.startsWith("www.") ? `https://${rawUrl}` : rawUrl); }
+    catch { throw new Error("Une adresse de lien est invalide."); }
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Les liens doivent utiliser HTTPS ou HTTP.");
+    return { label, url: parsed.toString() };
+  }).filter(Boolean) as ProfileLink[];
+  if (links.length > 5) throw new Error("Vous pouvez ajouter jusqu’à 5 liens.");
+  if (new Set(links.map((link) => link.url)).size !== links.length) throw new Error("Chaque lien doit être unique.");
+
+  return { displayName, description, links };
 }
 
 function normalizeMimeType(value: string): string {
@@ -110,7 +130,7 @@ export async function updateOwnProfile(input: ProfileUpdateInput) {
   await requireIdentityVerification();
 
   const { agent, session } = await getAuthenticatedAgent();
-  const { displayName, description } = validateText(input);
+  const { displayName, description, links } = validateText(input);
 
   let existingRecord: any = {};
 
@@ -142,6 +162,18 @@ export async function updateOwnProfile(input: ProfileUpdateInput) {
 
   if (avatar) value.avatar = avatar;
   if (banner) value.banner = banner;
+
+  await agent.api.com.atproto.repo.putRecord({
+    repo: session.did,
+    collection: "eu.kelosocial.profile.links",
+    rkey: "self",
+    record: {
+      $type: "eu.kelosocial.profile.links",
+      links,
+      updatedAt: new Date().toISOString(),
+    },
+    validate: false,
+  });
 
   await agent.api.com.atproto.repo.putRecord({
     repo: session.did,
