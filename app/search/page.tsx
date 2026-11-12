@@ -229,7 +229,7 @@ function SearchContent() {
             <div className="divide-y divide-kelo-border">
               {actors.length > 0 ? actors.map((actor: any) => (
                 <Link key={actor.did} href={`/profile/${actor.handle}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
-                  <Avatar src={actor.avatar} fallback={actor.handle?.[0]?.toUpperCase() || "U"} shape={moderationActorDids.has(actor.did) ? "square" : "circle"} />
+                  <Avatar src={actor.avatar} fallback={actor.handle?.[0]?.toUpperCase() || "U"} shape={actor.associated?.labeler === true || actor.did === "did:plc:ar7c4by46qjdydhdevvrndac" || moderationActorDids.has(actor.did) ? "square" : "circle"} />
                   <div className="min-w-0 flex-grow">
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <p className="max-w-full truncate text-sm font-bold text-kelo-text">{actor.displayName || actor.handle}</p>
