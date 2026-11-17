@@ -4,11 +4,8 @@ import { requireAdmin } from "@/lib/server/verify-session";
 import { callKeloId } from "@/lib/server/kelo-id-verification";
 
 const COLLECTION = "eu.kelosocial.identityverification";
-// Identity-verification records are stored on the configured identity-verification PDS,
-// not on the Kelo Social account PDS.
-const PDS_URL =
-  process.env.NEXT_PUBLIC_IDENTITY_VERIFICATION_PDS_URL?.trim() ||
-  "https://eurosky.social";
+// Les vérifications d'identité Kelo Social sont stockées sur le PDS officiel Kelo Social.
+const PDS_URL = "https://pds.kelosocial.eu";
 const REPO =
   process.env.NEXT_PUBLIC_IDENTITY_VERIFICATION_REPO?.trim() ||
   "kelosocial.eu";
