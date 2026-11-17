@@ -39,10 +39,30 @@ export default function GamesPage() {
           </header>
 
           <div className="mx-auto max-w-6xl p-4 md:p-8">
-            <section className="mb-8">
-              <p className="text-sm font-extrabold uppercase tracking-[0.18em] text-kelo-primary">Kelo Games</p>
-              <h2 className="mt-2 text-3xl font-black md:text-4xl">À quoi veux-tu jouer ?</h2>
-              <p className="mt-2 max-w-2xl text-kelo-muted">Tous les jeux disponibles sont réunis ici. Clique sur celui qui t'intéresse pour ouvrir son salon et choisir ton mode de jeu.</p>
+            <section className="relative mb-8 overflow-hidden rounded-[32px] bg-gradient-to-br from-[#172554] via-[#3346A8] to-[#7C3AED] p-6 text-white shadow-xl md:p-9">
+              <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"/>
+              <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-cyan-300/15 blur-3xl"/>
+              <div className="relative grid gap-7 md:grid-cols-[1fr_auto] md:items-end">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.16em]"><Sparkles className="h-3.5 w-3.5"/> Kelo Games</div>
+                  <h2 className="mt-4 max-w-2xl text-3xl font-black leading-tight md:text-5xl">Fais une pause. Lance une partie.</h2>
+                  <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 md:text-base">Retrouve tes jeux Kelo, défie tes amis ou joue contre la communauté. Chaque partie devient un souvenir à partager.</p>
+                  <div className="mt-6 flex flex-wrap gap-2 text-xs font-bold">
+                    <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">Solo et robots</span>
+                    <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">Parties entre amis</span>
+                    <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">Défis en ligne</span>
+                    <span className="rounded-full border border-white/20 bg-white/10 px-3 py-2">Scores partageables</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15"><Gamepad2 className="h-6 w-6"/></div>
+                  <div><p className="text-2xl font-black tabular-nums">05</p><p className="text-xs font-semibold text-white/75">jeux disponibles</p></div>
+                </div>
+              </div>
+            </section>
+            <section className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-xs font-extrabold uppercase tracking-[0.16em] text-kelo-primary">À découvrir</p><h2 className="mt-1 text-2xl font-black md:text-3xl">Choisis ton prochain défi</h2></div>
+              <p className="text-sm text-kelo-muted">Compatible mobile, tablette et ordinateur</p>
             </section>
 
             <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -113,7 +133,7 @@ export default function GamesPage() {
 function GameCard({ href, icon, title, eyebrow, description, modes, stat, visual }: { href: string; icon: React.ReactNode; title: string; eyebrow: string; description: string; modes: string[]; stat: string; visual: "quiz" | "cards" | "uno" | "chess" | "monopoly" }) {
   return (
     <Link href={href} className="group overflow-hidden rounded-[30px] border border-kelo-border bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
-      <div className="relative h-44 overflow-hidden bg-kelo-gradient p-5 text-white">
+      <div className={`relative h-44 overflow-hidden bg-gradient-to-br ${visual === "quiz" ? "from-indigo-600 via-blue-600 to-cyan-500" : visual === "monopoly" ? "from-emerald-600 via-teal-600 to-green-500" : visual === "cards" ? "from-violet-600 via-fuchsia-600 to-pink-500" : visual === "uno" ? "from-rose-600 via-orange-500 to-amber-400" : "from-slate-800 via-slate-700 to-indigo-700"} p-5 text-white`}>
         <div className="absolute -right-8 -top-12 h-40 w-40 rounded-full bg-white/15 blur-2xl"/>
         <div className="relative flex items-start justify-between"><div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">{icon}</div><span className="rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold backdrop-blur">Disponible</span></div>
         {visual === "quiz" && <div className="absolute bottom-4 right-5 text-6xl font-black text-white/25">?</div>}
