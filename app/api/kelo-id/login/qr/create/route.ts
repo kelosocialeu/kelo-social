@@ -3,9 +3,22 @@ import { NextResponse } from "next/server";
 
 import { callKeloId } from "@/lib/server/kelo-id-verification";
 
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function createLoginCode(): string {
+  const bytes = crypto.randomBytes(12);
+  return Array.from(bytes, (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("");
+}
+
+function formatLoginCode(code: string): string {
+  return code.match(/.{1,4}/g)?.join("-") || code;
+}
+
 export async function POST() {
   try {
-    const clientState = crypto.randomUUID();
+    // Le code est également le clientState secret du challenge : Kelo ID
+    // peut ainsi approuver la demande sans nouvelle colonne ni table.
+    const clientState = createLoginCode();
 
     const response = await callKeloId(
       "/api/integrations/kelo-social/challenges",
@@ -25,7 +38,7 @@ export async function POST() {
         {
           error:
             data.error ||
-            "Impossible de créer le QR de connexion Kelo ID.",
+            "Impossible de créer le code de connexion Kelo ID.",
         },
         { status: response.status }
       );
@@ -36,6 +49,7 @@ export async function POST() {
       expiresAt: data.expiresAt,
       qrPayload: data.qrPayload,
       clientState,
+      loginCode: formatLoginCode(clientState),
     });
   } catch (error) {
     console.error("[kelo-id/login/qr/create]", error);
@@ -45,7 +59,7 @@ export async function POST() {
         error:
           error instanceof Error
             ? error.message
-            : "Création du QR de connexion impossible.",
+            : "Création de la demande de connexion impossible.",
       },
       { status: 500 }
     );
