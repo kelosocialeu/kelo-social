@@ -3,8 +3,8 @@ import { AtpAgent } from "@atproto/api";
 import { requireAdmin, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.identityverification";
-const PDS_URL = process.env.KELO_ADMIN_PDS_URL?.trim() || process.env.NEXT_PUBLIC_ADMIN_REPO_PDS_URL?.trim() || process.env.KELO_PDS_URL?.trim() || "https://pds.kelosocial.eu";
-const REPO = process.env.NEXT_PUBLIC_KELO_ADMIN_DID?.trim() || process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || "kelosocial.eu";
+const PDS_URL = "https://pds.kelosocial.eu";
+const REPO = process.env.NEXT_PUBLIC_KELO_ADMIN_DID?.trim() || "did:plc:imrzw2qx5suox3y5pmcz5z57";
 const TYPES = ["human","enterprise","media","university","association","institution","political-party","ai"] as const;
 type VerificationType = typeof TYPES[number];
 
@@ -34,7 +34,7 @@ export async function POST(request:Request){
   const issuer=await requireAdmin(session);
   const agent=await createVerifiedSessionAgent(session,issuer);
   const record={$type:COLLECTION,subjectDid:targetDid,subjectHandle:targetHandle,verificationType,source:"kelo-verify",assignmentMode:"manual",issuedAt:new Date().toISOString(),issuerDid:issuer.did,issuerHandle:issuer.handle,schemaVersion:1};
-  const response=await agent.api.com.atproto.repo.putRecord({repo:REPO,collection:COLLECTION,rkey:targetDid,record,validate:false});
+  const response=await agent.api.com.atproto.repo.putRecord({repo:issuer.did,collection:COLLECTION,rkey:targetDid,record,validate:false});
   return NextResponse.json({success:true,record,uri:response.data.uri,cid:response.data.cid});
  }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Impossible d’attribuer la vérification."},{status:sessionErrorStatus(error)});}
 }
