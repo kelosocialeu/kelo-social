@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import GameScoreShare from "@/components/games/GameScoreShare";
 import Link from "next/link";
 import { ArrowLeft, Bot, Copy, Gamepad2, Globe2, Layers3, RefreshCcw, Trophy, UsersRound } from "lucide-react";
 
@@ -250,7 +251,7 @@ export default function KeloCardsPage() {
 
                 <div className="mt-6 rounded-[28px] border border-kelo-border bg-white p-5"><div className="mb-4 flex items-center justify-between"><h3 className="font-black">Ta main</h3><span className="text-sm text-kelo-muted">{game.hands[myIndex].length} cartes · adversaire {game.hands[opponentIndex].length}</span></div><div className="flex flex-wrap gap-3">{game.hands[myIndex].map((card, index) => <button key={card.id} disabled={!myTurn} onClick={() => setSelectedCard(index)} className={`rounded-2xl transition ${selectedCard === index ? "-translate-y-2 ring-4 ring-kelo-primary/25" : ""}`}><CardFace card={card}/></button>)}</div></div>
 
-                {game.finished && <div className="mt-6 rounded-[28px] bg-white p-7 text-center shadow-xl"><Trophy className="mx-auto h-10 w-10 text-kelo-primary"/><h2 className="mt-3 text-3xl font-black">{game.winner === -1 ? "Égalité !" : game.winner === myIndex ? "Victoire !" : "Partie perdue"}</h2><p className="mt-2 text-kelo-muted">Score final : {game.scores[myIndex]} – {game.scores[opponentIndex]}</p><button onClick={() => { setGame(null); setRoom(null); setSelectedCard(null); }} className="mt-5 inline-flex items-center gap-2 rounded-full bg-kelo-gradient px-6 py-3 font-black text-white"><RefreshCcw className="h-4 w-4"/>Nouvelle partie</button></div>}
+                {game.finished && <div className="mt-6 rounded-[28px] bg-white p-7 text-center shadow-xl"><Trophy className="mx-auto h-10 w-10 text-kelo-primary"/><h2 className="mt-3 text-3xl font-black">{game.winner === -1 ? "Égalité !" : game.winner === myIndex ? "Victoire !" : "Partie perdue"}</h2><p className="mt-2 text-kelo-muted">Score final : {game.scores[myIndex]} – {game.scores[opponentIndex]}</p><GameScoreShare game="Kelo Cards" score={`${game.scores[myIndex]} – ${game.scores[opponentIndex]}`} subtitle={game.winner === -1 ? "Égalité" : game.winner === myIndex ? "Victoire" : "Défaite"} handle={handle}/><button onClick={() => { setGame(null); setRoom(null); setSelectedCard(null); }} className="mt-5 inline-flex items-center gap-2 rounded-full bg-kelo-gradient px-6 py-3 font-black text-white"><RefreshCcw className="h-4 w-4"/>Nouvelle partie</button></div>}
               </section>
             )}
           </div>
