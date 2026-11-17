@@ -32,7 +32,7 @@ export default function SaintNicholasSection() {
         if (cancelled) return;
         setEligible(Boolean(context.eligible));
         setCountryName(context.countryName || "");
-        setEnabled(Boolean(context.eligible) && (preference ?? isSaintNicholasSeason()));
+        setEnabled(preference === false ? false : Boolean(context.eligible) && (preference ?? isSaintNicholasSeason()));
       } catch {
         if (!cancelled) setError("Impossible de charger votre préférence depuis votre compte AT Protocol.");
       } finally {
@@ -64,7 +64,7 @@ export default function SaintNicholasSection() {
         <h3 className="text-base font-extrabold text-kelo-text">Thème de la Saint-Nicolas</h3>
       </div>
       <p className="mt-1 text-sm leading-6 text-kelo-muted">
-        Une ambiance festive avec le logo spécial Kelo Social. Le thème est proposé automatiquement du 15 novembre au 6 décembre dans les pays où la Saint-Nicolas est célébrée.
+        Une ambiance festive avec le logo spécial Kelo Social. Le thème est proposé automatiquement du 15 novembre au 6 décembre dans les pays où la Saint-Nicolas est célébrée. Vous pouvez le désactiver à tout moment.
       </p>
 
       <div className="mt-4 overflow-hidden rounded-2xl border border-kelo-border bg-kelo-background/50">
@@ -85,13 +85,13 @@ export default function SaintNicholasSection() {
         <div className="flex items-center justify-between gap-4 border-t border-kelo-border bg-white/70 p-4">
           <div className="min-w-0">
             <p className="text-sm font-bold text-kelo-text">Activer le thème</p>
-            <p className="mt-1 text-xs leading-5 text-kelo-muted">Votre choix est enregistré sur votre compte AT Protocol et vous suit sur vos appareils.</p>
+            <p className="mt-1 text-xs leading-5 text-kelo-muted">Votre choix est enregistré sur votre compte AT Protocol et vous suit sur vos appareils. La désactivation reste possible même si le pays détecté change.</p>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={enabled}
-            disabled={loading || saving || !eligible}
+            disabled={loading || saving}
             onClick={() => void changeEnabled(!enabled)}
             className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled ? "bg-kelo-primary" : "bg-gray-300"} disabled:cursor-not-allowed disabled:opacity-50`}
           >
