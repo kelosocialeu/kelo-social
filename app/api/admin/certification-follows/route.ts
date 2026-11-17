@@ -4,11 +4,7 @@ import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
 import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.certification";
-const PDS_URL =
-  process.env.KELO_ADMIN_PDS_URL?.trim() ||
-  process.env.CERTIFICATION_REPO_PDS_URL?.trim() ||
-  process.env.KELO_PDS_URL?.trim() ||
-  "https://pds.kelosocial.eu";
+const PDS_URL = "https://pds.kelosocial.eu";
 const IDENTIFIER =
   process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() ||
   process.env.CERTIFICATION_REPO_IDENTIFIER?.trim() ||
