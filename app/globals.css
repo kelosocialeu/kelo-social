@@ -141,3 +141,55 @@ html.kelo-saint-nicholas body::after{
 @media(prefers-reduced-motion:reduce){
   html.kelo-saint-nicholas body::before,html.kelo-saint-nicholas body::after{animation:none!important}
 }
+
+/* Signalétique Saint-Nicolas visible dans le fil et les pages principales */
+html.kelo-saint-nicholas main::before{
+  content:"✦  SAINT-NICOLAS  •  6 DÉCEMBRE  •  ✦";
+  position:relative;
+  z-index:2;
+  display:block;
+  width:100%;
+  padding:8px 14px;
+  margin:0 0 12px;
+  border-top:1px solid rgba(217,166,74,.55);
+  border-bottom:1px solid rgba(217,166,74,.55);
+  background:linear-gradient(90deg,#7f1d1d 0%,#991b1b 42%,#166534 100%);
+  color:#fff;
+  text-align:center;
+  font-size:11px;
+  line-height:1.35;
+  font-weight:900;
+  letter-spacing:.16em;
+  text-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+html.kelo-saint-nicholas main article{
+  border-color:rgba(153,27,27,.16);
+}
+html.kelo-saint-nicholas main article::before{
+  content:"";
+  display:block;
+  height:3px;
+  width:100%;
+  margin-bottom:10px;
+  border-radius:99px;
+  background:linear-gradient(90deg,#991b1b 0%,#d6a64b 50%,#166534 100%);
+  opacity:.78;
+}
+html.kelo-saint-nicholas main article img{
+  accent-color:#991b1b;
+}
+@media(max-width:767px){
+  html.kelo-saint-nicholas main::before{
+    padding:7px 8px;
+    margin-bottom:8px;
+    font-size:9px;
+    letter-spacing:.11em;
+  }
+  html.kelo-saint-nicholas main article::before{
+    height:2px;
+    margin-bottom:7px;
+  }
+}
+@media(min-width:768px) and (max-width:1199px){
+  html.kelo-saint-nicholas main::before{font-size:10px}
+}
