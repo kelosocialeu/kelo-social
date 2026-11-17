@@ -201,8 +201,11 @@ export async function POST(request: Request) {
 
     let subjectDid = normalizeDid(rawTargetDid);
     if (!subjectDid || !isValidDid(subjectDid)) {
-      const resolved = await requester.agent.api.com.atproto.identity.resolveHandle({ handle: targetHandle });
-      subjectDid = normalizeDid(resolved.data.did || "");
+      // Résoudre les handles via le PDS officiel Kelo Social, jamais via
+      // le PDS découvert sur une session ou un ancien fournisseur.
+      const resolver = new AtpAgent({ service: CERTIFICATION_REPO_PDS_URL });
+      const resolved = await resolver.api.com.atproto.identity.resolveHandle({ handle: targetHandle });
+      subjectDid = resolved.data.did || "";
     }
     if (!subjectDid || !isValidDid(subjectDid)) return NextResponse.json({ error: "Impossible de trouver le DID du compte cible." }, { status: 404 });
 
