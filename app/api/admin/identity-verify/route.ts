@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createVerifiedSessionAgent, requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
+import { callKeloId } from "@/lib/server/kelo-id-verification";
 
 import {
   IDENTITY_VERIFICATION_COLLECTION,
@@ -60,9 +61,18 @@ export async function POST(request: Request) {
         });
       } catch {}
 
-      return NextResponse.json({
-        success: true,
-      });
+      if (source === "kelo-verify") {
+        const syncResponse = await callKeloId("/api/integrations/kelo-social/team-verification", {
+          method: "POST",
+          body: JSON.stringify({ did: subjectDid, handle: cleanHandle, action: "revoke", verificationType }),
+        });
+        if (!syncResponse.ok) {
+          const syncData = await syncResponse.json().catch(() => ({}));
+          return NextResponse.json({ error: syncData.error || "Vérification retirée sur Kelo Social, mais synchronisation Kelo ID impossible." }, { status: 502 });
+        }
+      }
+
+      return NextResponse.json({ success: true, keloIdSynced: source === "kelo-verify" });
     }
 
     await agent.api.com.atproto.repo.putRecord({
@@ -84,9 +94,20 @@ export async function POST(request: Request) {
       validate: false,
     });
 
-    return NextResponse.json({
-      success: true,
-    });
+    let keloIdSynced = false;
+    if (source === "kelo-verify") {
+      const syncResponse = await callKeloId("/api/integrations/kelo-social/team-verification", {
+        method: "POST",
+        body: JSON.stringify({ did: subjectDid, handle: cleanHandle, action: "approve", verificationType }),
+      });
+      if (!syncResponse.ok) {
+        const syncData = await syncResponse.json().catch(() => ({}));
+        return NextResponse.json({ error: syncData.error || "Vérification enregistrée sur Kelo Social, mais synchronisation Kelo ID impossible." }, { status: 502 });
+      }
+      keloIdSynced = true;
+    }
+
+    return NextResponse.json({ success: true, keloIdSynced, codeRequired: false });
   } catch (error: any) {
     console.error(error);
 
