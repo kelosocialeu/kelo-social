@@ -2,8 +2,7 @@ import { AtpAgent } from "@atproto/api";
 
 export const IDENTITY_VERIFICATION_COLLECTION = "eu.kelosocial.identityverification";
 export const IDENTITY_VERIFICATION_REPO_HANDLE = "kelosocial.eu";
-export const IDENTITY_VERIFICATION_PDS_URL =
-  process.env.NEXT_PUBLIC_IDENTITY_VERIFICATION_PDS_URL || "https://eurosky.social";
+export const IDENTITY_VERIFICATION_PDS_URL = "https://pds.kelosocial.eu";
 
 export type IdentityVerificationType =
   | "human"
