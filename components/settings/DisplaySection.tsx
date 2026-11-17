@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Moon, Sun, Monitor, Type, Sparkles, Palette } from "lucide-react";
+import SaintNicholasSection from "@/components/settings/SaintNicholasSection";
 import {
   DisplayPreferences,
   KeloTheme,
@@ -109,6 +110,8 @@ export default function DisplaySection() {
         <p className="mt-1 text-sm text-kelo-muted">Choisissez l’apparence claire ou sombre de Kelo Social sur cet appareil.</p>
         <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">{THEMES.map(({ key, label, icon: Icon }) => <button key={key} type="button" onClick={() => update({ theme: key })} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-sm font-bold transition ${prefs.theme === key ? "border-kelo-primary bg-kelo-primary/10 text-kelo-primary" : "border-kelo-border bg-white text-kelo-text hover:bg-kelo-background"}`}><Icon className="h-5 w-5" />{label}</button>)}</div>
       </section>
+
+      <SaintNicholasSection />
 
       <section className="border-t border-kelo-border pt-6">
         <div className="flex items-center gap-2"><Type className="h-5 w-5 text-kelo-primary" /><h3 className="text-base font-extrabold text-kelo-text">Taille du texte</h3></div>
