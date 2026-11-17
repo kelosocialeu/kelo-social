@@ -95,6 +95,7 @@ export default function AdminPage() {
   const [loadingIdentityVerifications, setLoadingIdentityVerifications] =
     useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [backfillRunning, setBackfillRunning] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [certificationListError, setCertificationListError] = useState<string | null>(null);
@@ -238,6 +239,32 @@ export default function AdminPage() {
   async function refreshAll() {
     await Promise.all([refreshCertifications(), refreshIdentityVerifications(), refreshLoginStats()]);
   }
+
+  const syncLegacyIdentityVerifications = async () => {
+    const session = getSessionOrThrow();
+    if (!window.confirm("Synchroniser vers Kelo ID les comptes déjà vérifiés manuellement par l’équipe Kelo Social ?")) return;
+
+    setBackfillRunning(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const response = await fetch("/api/admin/identity-verify/sync-existing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ session }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Synchronisation historique impossible.");
+
+      setSuccess(`${data.synced?.length || 0} vérification(s) historique(s) synchronisée(s) sur Kelo ID.${data.failed?.length ? ` ${data.failed.length} erreur(s) à examiner.` : " Aucune erreur."}`);
+      await refreshIdentityVerifications();
+    } catch (syncError) {
+      setError(syncError instanceof Error ? syncError.message : "Synchronisation historique impossible.");
+    } finally {
+      setBackfillRunning(false);
+    }
+  };
 
   const handleLogout = () => {
     localStorage.clear();
@@ -900,9 +927,24 @@ export default function AdminPage() {
               </form>
 
               <section>
-                <h2 className="mb-4 text-lg font-bold text-kelo-text">
-                  Identités vérifiées
-                </h2>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-kelo-text">
+                      Identités vérifiées
+                    </h2>
+                    <p className="mt-1 text-xs text-kelo-muted">
+                      Synchronisez les validations manuelles déjà réalisées par l’équipe Kelo Social.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={syncLegacyIdentityVerifications}
+                    loading={backfillRunning}
+                    loadingText="Synchronisation…"
+                  >
+                    Synchroniser les anciennes vérifications
+                  </Button>
+                </div>
 
                 <div className="divide-y divide-kelo-border overflow-hidden rounded-2xl border border-kelo-border bg-white">
                   {loadingIdentityVerifications ? (
