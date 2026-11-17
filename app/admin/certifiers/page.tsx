@@ -28,6 +28,7 @@ export default function CertifiersAdminPage() {
   const [records, setRecords] = useState<CertificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [workingDid, setWorkingDid] = useState<string | null>(null);
+  const [backfillRunning, setBackfillRunning] = useState(false);
   const [pendingReview, setPendingReview] = useState<PendingReview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -187,6 +188,28 @@ export default function CertifiersAdminPage() {
     }
   };
 
+  const syncLegacyIdentityVerifications = async () => {
+    const session = getStoredSession();
+    if (!session) { setError("Session introuvable. Reconnectez-vous."); return; }
+    if (!window.confirm("Synchroniser dans Kelo ID tous les comptes déjà vérifiés manuellement par l’équipe Kelo Social ? Les vérifications Kelo ID existantes ne seront pas modifiées.")) return;
+    setBackfillRunning(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const response = await fetch("/api/admin/identity-verify/sync-existing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Synchronisation impossible.");
+      setSuccess(`${data.synced?.length || 0} vérification(s) manuelle(s) synchronisée(s) sur Kelo ID. ${data.failed?.length ? `${data.failed.length} erreur(s) à examiner.` : "Aucune erreur."}`);
+    } catch (syncError) {
+      setError(syncError instanceof Error ? syncError.message : "Synchronisation historique impossible.");
+    } finally {
+      setBackfillRunning(false);
+    }
+  };
   const handleLogout = () => {
     localStorage.clear();
     window.location.href = "/login";
@@ -216,15 +239,26 @@ export default function CertifiersAdminPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={loadRecords}
-              disabled={loading}
-              className="inline-flex items-center gap-2 rounded-full bg-kelo-background px-4 py-2 text-sm font-bold"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Actualiser
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={syncLegacyIdentityVerifications}
+                disabled={backfillRunning}
+                className="inline-flex items-center gap-2 rounded-full bg-kelo-gradient px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+              >
+                <ShieldCheck className={`h-4 w-4 ${backfillRunning ? "animate-pulse" : ""}`} />
+                {backfillRunning ? "Synchronisation…" : "Synchroniser les anciennes vérifications"}
+              </button>
+              <button
+                type="button"
+                onClick={loadRecords}
+                disabled={loading}
+                className="inline-flex items-center gap-2 rounded-full bg-kelo-background px-4 py-2 text-sm font-bold"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                Actualiser
+              </button>
+            </div>
           </div>
         </header>
 
