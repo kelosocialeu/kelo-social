@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
-import { AtpAgent } from "@atproto/api";
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
 import { requireAdmin, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.certification";
-const PDS_URL = "https://pds.kelosocial.eu";
 function norm(v: string) { return v.trim(); }
 
 export async function POST(request: Request) {
