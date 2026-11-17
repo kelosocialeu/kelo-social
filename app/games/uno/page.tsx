@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import GameScoreShare from "@/components/games/GameScoreShare";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Bot, Copy, Gamepad2, Globe2, RefreshCcw, UsersRound } from "lucide-react";
 
@@ -343,7 +344,7 @@ export default function UnoKeloPage() {
           <div className="rounded-[32px] border border-kelo-border bg-white p-5 shadow-xl md:p-8">
             <div className="flex flex-col items-center"><p className="text-sm font-bold text-kelo-muted">Couleur active : <span className="text-kelo-text">{game.currentColor}</span></p><div className={`mt-4 flex h-40 w-28 items-center justify-center rounded-2xl bg-gradient-to-br ${cardClass(topCard(game))} text-4xl font-black text-white shadow-xl`}>{cardLabel(topCard(game))}</div><p className="mt-4 text-sm font-semibold text-kelo-muted">{game.message}</p></div>
 
-            {game.finished ? <div className="mt-7 text-center"><p className="text-4xl font-black">{game.winner === me ? "Tu as gagné ! 🎉" : "Partie terminée"}</p><button onClick={startRobot} className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-kelo-gradient px-6 py-3 font-black text-white"><RefreshCcw className="h-5 w-5"/>Rejouer</button></div> : <>
+            {game.finished ? <div className="mt-7 text-center"><p className="text-4xl font-black">{game.winner === me ? "Tu as gagné ! 🎉" : "Partie terminée"}</p><GameScoreShare game="Uno Kelo" score={game.winner === me ? "Victoire" : "Partie terminée"} subtitle="Partie de Uno Kelo" handle={handle}/><button onClick={startRobot} className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-kelo-gradient px-6 py-3 font-black text-white"><RefreshCcw className="h-5 w-5"/>Rejouer</button></div> : <>
               <div className="mt-7 flex flex-wrap justify-center gap-3">{game.hands[me].map((card, index) => <button key={card.id} disabled={!myTurn || !canPlay(card, game)} onClick={() => play(index)} className={`flex h-32 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${cardClass(card)} text-2xl font-black text-white shadow-lg transition enabled:hover:-translate-y-3 disabled:opacity-35`}>{cardLabel(card)}</button>)}</div>
               <div className="mt-7 flex flex-wrap justify-center gap-3"><button disabled={!myTurn} onClick={drawOne} className="rounded-2xl bg-kelo-text px-6 py-3 font-black text-white disabled:opacity-40">Piocher</button><button disabled={game.hands[me].length !== 1 || game.unoCalled[me]} onClick={callUno} className="rounded-2xl bg-kelo-gradient px-6 py-3 font-black text-white disabled:opacity-40">UNO KELO !</button></div>
             </>}
