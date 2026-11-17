@@ -96,7 +96,8 @@ export default function CertifiersAdminPage() {
 
   async function sendCertificationAction(
     targetHandle: string,
-    status: "certified" | "trusted-verifier" | "none"
+    status: "certified" | "trusted-verifier" | "none",
+    targetDid?: string
   ) {
     const session = getStoredSession();
 
@@ -107,7 +108,7 @@ export default function CertifiersAdminPage() {
     const response = await fetch("/api/admin/certify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session, targetHandle, status }),
+      body: JSON.stringify({ session, targetHandle, targetDid, status }),
     });
 
     const data = await response.json();
@@ -133,7 +134,7 @@ export default function CertifiersAdminPage() {
     setSuccess(null);
 
     try {
-      await sendCertificationAction(verifier.subjectHandle, "none");
+      await sendCertificationAction(verifier.subjectHandle, "none", verifier.subjectDid);
       setPendingReview({ verifier, certifications: issued });
       setRecords((previous) =>
         previous.filter((record) => record.subjectDid !== verifier.subjectDid)
@@ -161,7 +162,8 @@ export default function CertifiersAdminPage() {
     try {
       await sendCertificationAction(
         certification.subjectHandle,
-        action === "keep" ? "certified" : "none"
+        action === "keep" ? "certified" : "none",
+        certification.subjectDid
       );
 
       setPendingReview((current) => {
