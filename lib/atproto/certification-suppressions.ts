@@ -6,11 +6,7 @@ export const CERTIFICATION_SUPPRESSION_COLLECTION =
 export const CERTIFICATION_POLICY_REPO_HANDLE =
   process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || "kelosocial.eu";
 
-export const CERTIFICATION_POLICY_PDS_URL =
-  process.env.KELO_ADMIN_PDS_URL?.trim() ||
-  process.env.NEXT_PUBLIC_ADMIN_REPO_PDS_URL?.trim() ||
-  process.env.KELO_PDS_URL?.trim() ||
-  "https://pds.kelosocial.eu";
+export const CERTIFICATION_POLICY_PDS_URL = "https://pds.kelosocial.eu";
 
 export interface CertificationSuppressionRecord {
   subjectDid: string;
