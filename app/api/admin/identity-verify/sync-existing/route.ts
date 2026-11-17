@@ -1,21 +1,17 @@
 import { NextResponse } from "next/server";
-import { AtpAgent } from "@atproto/api";
-import { requireAdmin } from "@/lib/server/verify-session";
+import { requireAdmin, createVerifiedSessionAgent } from "@/lib/server/verify-session";
 import { callKeloId } from "@/lib/server/kelo-id-verification";
 
 const COLLECTION = "eu.kelosocial.identityverification";
-// Les vérifications d'identité Kelo Social sont stockées sur le PDS officiel Kelo Social.
-const PDS_URL = "https://pds.kelosocial.eu";
-const REPO =
-  process.env.NEXT_PUBLIC_IDENTITY_VERIFICATION_REPO?.trim() ||
-  "kelosocial.eu";
+// Les vérifications d'identité sont lues dans le dépôt du compte admin Kelo Social.
+
 
 export async function POST(request: Request) {
   try {
     const { session } = await request.json();
-    await requireAdmin(session);
-
-    const agent = new AtpAgent({ service: PDS_URL });
+    const identity = await requireAdmin(session);
+    const agent = await createVerifiedSessionAgent(session, identity);
+    const repoDid = identity.did;
     const synced: Array<{ did: string; handle: string }> = [];
     const failed: Array<{ did: string; handle: string; error: string }> = [];
     let scanned = 0;
@@ -23,7 +19,7 @@ export async function POST(request: Request) {
 
     do {
       const page = await agent.api.com.atproto.repo.listRecords({
-        repo: REPO,
+        repo: repoDid,
         collection: COLLECTION,
         limit: 100,
         cursor,
