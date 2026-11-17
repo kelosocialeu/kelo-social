@@ -6,11 +6,7 @@ export const ADMIN_REPO_HANDLE =
 export const KELO_ADMIN_DID = process.env.NEXT_PUBLIC_KELO_ADMIN_DID?.trim() || "";
 export const KELO_ADMIN_HANDLE =
   process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || "kelosocial.eu";
-export const ADMIN_REPO_PDS_URL =
-  process.env.KELO_ADMIN_PDS_URL?.trim() ||
-  process.env.NEXT_PUBLIC_ADMIN_REPO_PDS_URL?.trim() ||
-  process.env.KELO_PDS_URL?.trim() ||
-  "https://pds.kelosocial.eu";
+export const ADMIN_REPO_PDS_URL = "https://pds.kelosocial.eu";
 
 export type CertificationStatus = "certified" | "trusted-verifier";
 
