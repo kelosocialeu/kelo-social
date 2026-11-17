@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useAuthContext } from "@/components/providers/AuthProvider";
 import { getSaintNicholasPreference } from "@/lib/atproto/seasonal-preferences";
 
@@ -37,11 +37,13 @@ function applySaintNicholasTheme(enabled: boolean) {
 
 export default function SaintNicholasBootstrap() {
   const { did, checked } = useAuthContext();
+  const preferenceChangeVersion = useRef(0);
 
   useEffect(() => {
     if (!checked) return;
     let cancelled = false;
 
+    const refreshVersion = preferenceChangeVersion.current;
     const refresh = async () => {
       try {
         const contextResponse = await fetch("/api/seasonal-theme/context", { cache: "no-store" });
@@ -54,8 +56,8 @@ export default function SaintNicholasBootstrap() {
             console.warn("Préférence Saint-Nicolas AT Protocol indisponible :", error);
           }
         }
-        if (cancelled) return;
-        const enabled = Boolean(context.eligible) && (override ?? isSaintNicholasSeason());
+        if (cancelled || preferenceChangeVersion.current !== refreshVersion) return;
+        const enabled = override === false ? false : Boolean(context.eligible) && (override ?? isSaintNicholasSeason());
         applySaintNicholasTheme(enabled);
       } catch (error) {
         console.warn("Détection du thème Saint-Nicolas indisponible :", error);
@@ -65,6 +67,7 @@ export default function SaintNicholasBootstrap() {
 
     void refresh();
     const handlePreferenceChange = (event: Event) => {
+      preferenceChangeVersion.current += 1;
       const custom = event as CustomEvent<{ enabled?: boolean }>;
       if (typeof custom.detail?.enabled === "boolean") applySaintNicholasTheme(custom.detail.enabled);
     };
