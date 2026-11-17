@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
 
 const COLLECTION = "eu.kelosocial.certification";
-const PDS_URL = process.env.KELO_ADMIN_PDS_URL?.trim() || "https://pds.kelosocial.eu";
+const PDS_URL = "https://pds.kelosocial.eu";
 const REPO = process.env.NEXT_PUBLIC_KELO_ADMIN_DID?.trim() || process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || "kelosocial.eu";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
