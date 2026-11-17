@@ -15,10 +15,7 @@ const CERTIFICATION_REPO_IDENTIFIER =
   process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() ||
   process.env.CERTIFICATION_REPO_IDENTIFIER?.trim() ||
   "kelosocial.eu";
-const CERTIFICATION_REPO_PDS_URL =
-  process.env.KELO_ADMIN_PDS_URL?.trim() ||
-  process.env.CERTIFICATION_REPO_PDS_URL?.trim() ||
-  "https://pds.kelosocial.eu";
+const CERTIFICATION_REPO_PDS_URL = "https://pds.kelosocial.eu";
 const CERTIFICATION_REPO_APP_PASSWORD =
   process.env.KELO_ADMIN_ATPROTO_PASSWORD?.trim() ||
   process.env.CERTIFICATION_REPO_APP_PASSWORD?.trim() ||
@@ -210,6 +207,23 @@ export async function POST(request: Request) {
     if (!subjectDid || !isValidDid(subjectDid)) return NextResponse.json({ error: "Impossible de trouver le DID du compte cible." }, { status: 404 });
 
     if (status === "none" && requesterIsAdmin) {
+      // Retirer un certificateur de confiance supprime son record AT Protocol.
+      const trustedVerifierRecord = await getRecordByKey(certificationRepo.agent, certificationRepo.repoDid, subjectDid);
+      if (trustedVerifierRecord?.status === "trusted-verifier") {
+        await certificationRepo.agent.api.com.atproto.repo.deleteRecord({
+          repo: certificationRepo.repoDid,
+          collection: CERTIFICATION_COLLECTION,
+          rkey: subjectDid,
+        });
+        await makeCertificationVisibleLocally(certificationRepo.agent, certificationRepo.repoDid, subjectDid);
+        return NextResponse.json({
+          success: true,
+          action: "trusted-verifier-revoked",
+          subjectDid,
+          subjectHandle: trustedVerifierRecord.subjectHandle || targetHandle,
+          previousStatus: "trusted-verifier",
+        });
+      }
       const hiddenAt = await hideCertificationLocally(certificationRepo.agent, certificationRepo.repoDid, subjectDid, targetHandle, requester.did, requester.handle);
       return NextResponse.json({ success: true, action: "hidden-on-kelo", subjectDid, subjectHandle: targetHandle, hiddenAt });
     }
