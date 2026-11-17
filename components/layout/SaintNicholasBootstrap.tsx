@@ -15,7 +15,7 @@ function isSaintNicholasSeason() {
 
 function updateSeasonalLogos(enabled: boolean) {
   const logos = document.querySelectorAll<HTMLImageElement>(
-    'img[src*="kelosocial.sirv.com/logo.png"]'
+    'img[data-kelo-original-src], img[src*="kelosocial.sirv.com/logo.png"]'
   );
 
   logos.forEach((logo) => {
@@ -80,7 +80,7 @@ export default function SaintNicholasBootstrap() {
       const enabled = document.documentElement.classList.contains("kelo-saint-nicholas");
       updateSeasonalLogos(enabled);
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
     return () => observer.disconnect();
   }, []);
 
