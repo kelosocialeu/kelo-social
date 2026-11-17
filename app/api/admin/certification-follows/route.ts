@@ -1,34 +1,18 @@
 import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
-import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
+import { requireAdmin, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.certification";
 const PDS_URL = "https://pds.kelosocial.eu";
-const IDENTIFIER =
-  process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() ||
-  process.env.CERTIFICATION_REPO_IDENTIFIER?.trim() ||
-  "kelosocial.eu";
-const PASSWORD =
-  process.env.KELO_ADMIN_ATPROTO_PASSWORD?.trim() ||
-  process.env.CERTIFICATION_REPO_APP_PASSWORD?.trim() ||
-  "";
-
-function norm(v: string) { return v.trim().toLowerCase(); }
-
-async function getRepo() {
-  if (!PASSWORD) throw new Error("Configuration du dépôt administrateur incomplète.");
-  const agent = new AtpAgent({ service: PDS_URL });
-  await agent.login({ identifier: IDENTIFIER, password: PASSWORD });
-  if (!agent.session?.did) throw new Error("Dépôt administrateur indisponible.");
-  return { agent, repoDid: norm(agent.session.did) };
-}
+function norm(v: string) { return v.trim(); }
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    await requireAdmin(body?.session);
-    const { agent, repoDid } = await getRepo();
+    const identity = await requireAdmin(body?.session);
+    const agent = await createVerifiedSessionAgent(body?.session, identity);
+    const repoDid = identity.did;
 
     let cursor: string | undefined;
     let certified = 0;
