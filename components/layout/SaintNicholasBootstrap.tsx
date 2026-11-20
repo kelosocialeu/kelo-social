@@ -57,7 +57,7 @@ export default function SaintNicholasBootstrap() {
           }
         }
         if (cancelled || preferenceChangeVersion.current !== refreshVersion) return;
-        const enabled = override === false ? false : Boolean(context.eligible) && (override ?? isSaintNicholasSeason());
+        const enabled = Boolean(did) && (override === false ? false : Boolean(context.eligible) && (override ?? isSaintNicholasSeason()));
         applySaintNicholasTheme(enabled);
       } catch (error) {
         console.warn("Détection du thème Saint-Nicolas indisponible :", error);
@@ -69,7 +69,7 @@ export default function SaintNicholasBootstrap() {
     const handlePreferenceChange = (event: Event) => {
       preferenceChangeVersion.current += 1;
       const custom = event as CustomEvent<{ enabled?: boolean }>;
-      if (typeof custom.detail?.enabled === "boolean") applySaintNicholasTheme(custom.detail.enabled);
+      if (typeof custom.detail?.enabled === "boolean") applySaintNicholasTheme(Boolean(did) && custom.detail.enabled);
     };
     window.addEventListener("kelo-saint-nicholas-preference", handlePreferenceChange);
     return () => {
