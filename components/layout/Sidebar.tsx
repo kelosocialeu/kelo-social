@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Search, Bell, MessageCircle, Hash, ListChecks, Rocket, Bookmark,
-  User, Settings, ShieldCheck, BadgeCheck, PenSquare, LogOut, Newspaper, Clapperboard, Gamepad2, Heart,
+  User, Settings, ShieldCheck, BadgeCheck, PenSquare, LogOut, Newspaper, Clapperboard, Gamepad2, Heart, ChevronLeft, ChevronRight,
 } from "lucide-react";
 
 import AccountSwitcher from "@/components/layout/AccountSwitcher";
@@ -46,37 +46,37 @@ export default function Sidebar({ handle, onLogout }: SidebarProps) {
   const { isAdmin, isTrustedVerifier, canCertify } = useAdminRole();
   const { count: unreadNotifications } = useUnreadNotifications();
   const { t } = useTranslation();
-  const openComposer = () => window.dispatchEvent(new Event(OPEN_GLOBAL_COMPOSER_EVENT));
+  const [collapsed, setCollapsed] = useState(false);\n  const openComposer = () => window.dispatchEvent(new Event(OPEN_GLOBAL_COMPOSER_EVENT));\n\n  useEffect(() => { setCollapsed(window.localStorage.getItem("kelo-sidebar-collapsed") === "true"); }, []);\n  const toggleCollapsed = () => setCollapsed((current) => { const next = !current; window.localStorage.setItem("kelo-sidebar-collapsed", String(next)); return next; });
 
 
   const sidebarContent = (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-72 flex-col justify-between border-r border-kelo-border bg-white p-6 md:flex">
+    <aside className={`fixed inset-y-0 left-0 z-30 hidden h-screen flex-col justify-between border-r border-kelo-border bg-white transition-[width] duration-200 md:flex ${collapsed ? "w-20 p-3" : "w-72 p-6"}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className="mb-8 flex items-center gap-2 px-2"><Logo className="h-9 w-auto"/><span className="text-lg font-extrabold text-kelo-text">Kelo</span></div>
+        <div className={`mb-5 flex items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}><Logo className="h-9 w-auto"/>{!collapsed && <span className="text-lg font-extrabold text-kelo-text">Kelo</span>}</div>\n        <div className={`mb-3 flex ${collapsed ? "justify-center" : "justify-end"}`}><button type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Développer la barre de navigation" : "Rétracter la barre de navigation"} title={collapsed ? "Développer la navigation" : "Rétracter la navigation"} className="flex h-9 w-9 items-center justify-center rounded-xl text-kelo-secondary transition hover:bg-kelo-background">{collapsed ? <ChevronRight className="h-5 w-5"/> : <ChevronLeft className="h-5 w-5"/>}</button></div>
         <nav className="flex flex-col gap-1 text-base font-semibold text-kelo-text">
           {NAV_ITEMS.map(({ href, key, fallback, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
-            return <Link key={href} href={href} aria-current={active ? "page" : undefined} prefetch={false} className={`flex touch-manipulation items-center gap-4 rounded-2xl p-3 transition-colors ${active ? "bg-kelo-gradient text-white" : "hover:bg-kelo-background"}`}>
-              <Icon className="h-5 w-5 flex-shrink-0"/><span className="min-w-0 flex-1 truncate">{t(key, fallback)}</span>
+            return <Link key={href} href={href} aria-current={active ? "page" : undefined} prefetch={false} title={collapsed ? t(key, fallback) : undefined} aria-label={collapsed ? t(key, fallback) : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 transition-colors ${collapsed ? "w-14 justify-center" : "gap-4"} ${active ? "bg-kelo-gradient text-white" : "hover:bg-kelo-background"}`}>
+              <Icon className="h-5 w-5 flex-shrink-0"/>{!collapsed && <span className="min-w-0 flex-1 truncate">{t(key, fallback)}</span>}
               {href === "/notifications" && unreadNotifications > 0 && <span aria-label={t("nav.unreadNotifications", `${unreadNotifications} notification(s) non lue(s)`, { count: unreadNotifications })} className={`flex min-w-6 items-center justify-center rounded-full px-2 py-0.5 text-xs font-extrabold ${active ? "bg-white text-kelo-primary" : "bg-kelo-gradient text-white"}`}>{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
             </Link>;
           })}
 
           {isAdmin && <>
-            <Link href="/admin" className={`flex touch-manipulation items-center gap-4 rounded-2xl p-3 ${pathname === "/admin" ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><ShieldCheck className="h-5 w-5"/>{t("nav.admin", "Panneau Admin")}</Link>
+            <Link href="/admin" title={collapsed ? t("nav.admin", "Panneau Admin") : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 ${collapsed ? "w-14 justify-center" : "gap-4"} ${pathname === "/admin" ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><ShieldCheck className="h-5 w-5"/>{!collapsed && t("nav.admin", "Panneau Admin")}</Link>
           </>}
 
-          {!isAdmin && (isTrustedVerifier || canCertify) && <Link href="/verifier" className={`flex touch-manipulation items-center gap-4 rounded-2xl p-3 ${isRouteActive(pathname, "/verifier") ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><BadgeCheck className="h-5 w-5"/>{t("nav.verifier", "Panneau certificateur")}</Link>}
+          {!isAdmin && (isTrustedVerifier || canCertify) && <Link href="/verifier" title={collapsed ? t("nav.verifier", "Panneau certificateur") : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 ${collapsed ? "w-14 justify-center" : "gap-4"} ${isRouteActive(pathname, "/verifier") ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><BadgeCheck className="h-5 w-5"/>{!collapsed && t("nav.verifier", "Panneau certificateur")}</Link>}
         </nav>
       </div>
 
       <div className="border-t border-kelo-border pt-4">
-        <button type="button" onClick={openComposer} className="mb-4 flex w-full touch-manipulation items-center justify-center gap-2 rounded-full bg-kelo-gradient py-3 font-bold text-white"><PenSquare className="h-4 w-4"/>{t("nav.writePost", "Écrire un post")}</button>
+        <button type="button" onClick={openComposer} aria-label={t("nav.writePost", "Écrire un post")} title={collapsed ? t("nav.writePost", "Écrire un post") : undefined} className={`mb-4 flex touch-manipulation items-center justify-center rounded-full bg-kelo-gradient py-3 font-bold text-white ${collapsed ? "h-12 w-12" : "w-full gap-2"}`}><PenSquare className="h-4 w-4"/>{!collapsed && t("nav.writePost", "Écrire un post")}</button>
         <div className="mb-3"><AccountSwitcher compact /></div>
-        <button type="button" onClick={onLogout} className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-xl bg-kelo-background py-2.5 text-sm font-bold text-kelo-text"><LogOut className="h-4 w-4"/>{t("nav.logout", "Déconnexion")}</button>
+        <button type="button" onClick={onLogout} aria-label={t("nav.logout", "Déconnexion")} title={collapsed ? t("nav.logout", "Déconnexion") : undefined} className={`flex touch-manipulation items-center justify-center rounded-xl bg-kelo-background py-2.5 text-sm font-bold text-kelo-text ${collapsed ? "h-11 w-12" : "w-full gap-2"}`}><LogOut className="h-4 w-4"/>{!collapsed && t("nav.logout", "Déconnexion")}</button>
       </div>
     </aside>
   );
 
-  return <><div aria-hidden="true" className="hidden w-72 flex-shrink-0 md:block"/>{sidebarContent}</>;
+  return <><div aria-hidden="true" className={`hidden flex-shrink-0 transition-[width] duration-200 md:block ${collapsed ? "w-20" : "w-72"}`}/>{sidebarContent}</>;
 }
