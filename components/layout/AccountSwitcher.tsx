@@ -172,29 +172,33 @@ export default function AccountSwitcher({ compact = false, onBeforeNavigate }: A
   } : undefined);
 
   return (
-    <div ref={rootRef} className="relative w-full">
+    <div ref={rootRef} className={`relative ${compact ? "w-12" : "w-full"}`}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`flex w-full touch-manipulation items-center rounded-2xl border border-kelo-border bg-white text-left transition hover:bg-kelo-background ${compact ? "gap-2 px-3 py-2" : "gap-3 px-3 py-3"}`}
+        aria-label={compact ? `Compte actif : @${shortHandle(session?.handle || "invité")}` : undefined}
+        title={compact ? `Compte actif : @${shortHandle(session?.handle || "invité")}` : undefined}
+        className={`flex touch-manipulation items-center rounded-2xl border border-kelo-border bg-white text-left transition hover:bg-kelo-background ${compact ? "h-12 w-12 justify-center p-1" : "w-full gap-3 px-3 py-3"}`}
       >
         <AccountAvatar avatar={activeProfile?.avatar} handle={session?.handle || "invité"} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold text-kelo-muted">Compte actif</span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="block min-w-0 truncate text-sm font-extrabold text-kelo-text">@{shortHandle(session?.handle || "invité")}</span>
-            {activeBadgeActor && <VerificationBadge actor={activeBadgeActor} size={18} />}
+        {!compact && <>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-semibold text-kelo-muted">Compte actif</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="block min-w-0 truncate text-sm font-extrabold text-kelo-text">@{shortHandle(session?.handle || "invité")}</span>
+              {activeBadgeActor && <VerificationBadge actor={activeBadgeActor} size={18} />}
+            </span>
           </span>
-        </span>
-        <ChevronDown className={`h-4 w-4 flex-shrink-0 text-kelo-muted transition-transform ${open ? "rotate-180" : ""}`} />
+          <ChevronDown className={`h-4 w-4 flex-shrink-0 text-kelo-muted transition-transform ${open ? "rotate-180" : ""}`} />
+        </>}
       </button>
 
       {open && (
         <div
           role="menu"
-          className={`z-[120] mt-2 w-full overflow-hidden rounded-2xl border border-kelo-border bg-white p-2 shadow-2xl ${compact ? "absolute bottom-full mb-2 left-0" : "relative"}`}
+          className={`z-[120] mt-2 w-full overflow-hidden rounded-2xl border border-kelo-border bg-white p-2 shadow-2xl ${compact ? "absolute bottom-0 left-full ml-3 w-72" : "relative mt-2 w-full"}`}
         >
           <div className="max-h-64 overflow-y-auto">
             {orderedAccounts.map((account) => {
