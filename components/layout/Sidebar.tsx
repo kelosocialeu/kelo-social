@@ -55,7 +55,7 @@ export default function Sidebar({ handle, onLogout }: SidebarProps) {
 
   const sidebarContent = (
     <aside className={`fixed inset-y-0 left-0 z-30 hidden h-screen flex-col justify-between border-r border-kelo-border bg-white transition-[width] duration-200 md:flex ${collapsed ? "w-20 p-3" : "w-72 p-6"}`}>
-      <div className="min-h-0 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className={`group relative mb-5 flex min-h-10 items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}>
           <Logo className="h-9 w-auto"/>
           {!collapsed && <><span className="text-lg font-extrabold text-kelo-text">Kelo</span><button type="button" onClick={toggleCollapsed} aria-label="Rétracter la barre de navigation" title="Rétracter la navigation" className="ml-auto flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-kelo-secondary transition hover:bg-kelo-background"><ChevronLeft className="h-5 w-5"/></button></>}
@@ -80,7 +80,7 @@ export default function Sidebar({ handle, onLogout }: SidebarProps) {
 
       <div className="border-t border-kelo-border pt-4">
         <button type="button" onClick={openComposer} aria-label={t("nav.writePost", "Écrire un post")} title={collapsed ? t("nav.writePost", "Écrire un post") : undefined} className={`mb-4 flex touch-manipulation items-center justify-center rounded-full bg-kelo-gradient py-3 font-bold text-white ${collapsed ? "h-12 w-12" : "w-full gap-2"}`}><PenSquare className="h-4 w-4"/>{!collapsed && t("nav.writePost", "Écrire un post")}</button>
-        <div className="mb-3"><AccountSwitcher compact /></div>
+        <div className={`mb-3 ${collapsed ? "flex justify-center" : ""}`}><AccountSwitcher compact={collapsed} /></div>
         <button type="button" onClick={onLogout} aria-label={t("nav.logout", "Déconnexion")} title={collapsed ? t("nav.logout", "Déconnexion") : undefined} className={`flex touch-manipulation items-center justify-center rounded-xl bg-kelo-background py-2.5 text-sm font-bold text-kelo-text ${collapsed ? "h-11 w-12" : "w-full gap-2"}`}><LogOut className="h-4 w-4"/>{!collapsed && t("nav.logout", "Déconnexion")}</button>
       </div>
     </aside>
