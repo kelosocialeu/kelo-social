@@ -198,7 +198,7 @@ export default function AccountSwitcher({ compact = false, onBeforeNavigate }: A
       {open && (
         <div
           role="menu"
-          className={`z-[120] mt-2 w-full overflow-hidden rounded-2xl border border-kelo-border bg-white p-2 shadow-2xl ${compact ? "absolute bottom-0 left-full ml-3 w-72" : "relative mt-2 w-full"}`}
+          className={`z-[120] mt-2 overflow-hidden rounded-2xl border border-kelo-border bg-white p-2 shadow-2xl ${compact ? "absolute bottom-0 left-full ml-3 w-72" : "relative mt-2 w-full"}`}
         >
           <div className="max-h-64 overflow-y-auto">
             {orderedAccounts.map((account) => {
