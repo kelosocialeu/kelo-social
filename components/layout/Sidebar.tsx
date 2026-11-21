@@ -46,13 +46,18 @@ export default function Sidebar({ handle, onLogout }: SidebarProps) {
   const { isAdmin, isTrustedVerifier, canCertify } = useAdminRole();
   const { count: unreadNotifications } = useUnreadNotifications();
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(false);\n  const openComposer = () => window.dispatchEvent(new Event(OPEN_GLOBAL_COMPOSER_EVENT));\n\n  useEffect(() => { setCollapsed(window.localStorage.getItem("kelo-sidebar-collapsed") === "true"); }, []);\n  const toggleCollapsed = () => setCollapsed((current) => { const next = !current; window.localStorage.setItem("kelo-sidebar-collapsed", String(next)); return next; });
+  const [collapsed, setCollapsed] = useState(false);
+  const openComposer = () => window.dispatchEvent(new Event(OPEN_GLOBAL_COMPOSER_EVENT));
+
+  useEffect(() => { setCollapsed(window.localStorage.getItem("kelo-sidebar-collapsed") === "true"); }, []);
+  const toggleCollapsed = () => setCollapsed((current) => { const next = !current; window.localStorage.setItem("kelo-sidebar-collapsed", String(next)); return next; });
 
 
   const sidebarContent = (
     <aside className={`fixed inset-y-0 left-0 z-30 hidden h-screen flex-col justify-between border-r border-kelo-border bg-white transition-[width] duration-200 md:flex ${collapsed ? "w-20 p-3" : "w-72 p-6"}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className={`mb-5 flex items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}><Logo className="h-9 w-auto"/>{!collapsed && <span className="text-lg font-extrabold text-kelo-text">Kelo</span>}</div>\n        <div className={`mb-3 flex ${collapsed ? "justify-center" : "justify-end"}`}><button type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Développer la barre de navigation" : "Rétracter la barre de navigation"} title={collapsed ? "Développer la navigation" : "Rétracter la navigation"} className="flex h-9 w-9 items-center justify-center rounded-xl text-kelo-secondary transition hover:bg-kelo-background">{collapsed ? <ChevronRight className="h-5 w-5"/> : <ChevronLeft className="h-5 w-5"/>}</button></div>
+        <div className={`mb-5 flex items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}><Logo className="h-9 w-auto"/>{!collapsed && <span className="text-lg font-extrabold text-kelo-text">Kelo</span>}</div>
+        <div className={`mb-3 flex ${collapsed ? "justify-center" : "justify-end"}`}><button type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Développer la barre de navigation" : "Rétracter la barre de navigation"} title={collapsed ? "Développer la navigation" : "Rétracter la navigation"} className="flex h-9 w-9 items-center justify-center rounded-xl text-kelo-secondary transition hover:bg-kelo-background">{collapsed ? <ChevronRight className="h-5 w-5"/> : <ChevronLeft className="h-5 w-5"/>}</button></div>
         <nav className="flex flex-col gap-1 text-base font-semibold text-kelo-text">
           {NAV_ITEMS.map(({ href, key, fallback, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
