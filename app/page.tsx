@@ -192,7 +192,6 @@ export default function LandingPage() {
               <p className={`mt-1 text-sm leading-6 ${dark ? "text-gray-300" : "text-gray-700"}`}>La plateforme évolue encore : certaines fonctions et certains affichages peuvent changer. Merci de nous aider à améliorer l’expérience.</p>
             </div>
           </div>
-          <Link href="/avis" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#8B5CFF]/30 bg-white/70 px-4 py-2 text-sm font-bold text-[#51468B] transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5CFF] dark:bg-white/5 dark:text-white dark:hover:bg-white/10">Donner mon avis ↗</Link>
         </div>
       </section>
 
@@ -363,7 +362,6 @@ export default function LandingPage() {
               <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{t("landing.hero.title", "Le réseau social qui vous permet de")} <span className="bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#EC4899] bg-clip-text text-transparent">{t("landing.hero.emphasis", "reprendre le contrôle de votre expérience.")}</span></h2>
             </div>
             <Link href="/signup" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-r from-[#2563FF] via-[#6D5DFB] to-[#8B5CFF] px-6 font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl">{t("landing.hero.join", "Rejoindre Kelo Social")} <span className="ml-2">→</span></Link>
-            <Link href="/avis" className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl border px-6 font-bold transition-all duration-300 hover:-translate-y-0.5 ${dark ? "border-white/20 text-white hover:bg-white/10" : "border-[#8B5CFF]/30 text-[#6D5DFB] hover:bg-[#8B5CFF]/[0.06]"}`}><span aria-hidden="true">★</span> Donner mon avis</Link>
           </div>
         </div>
       </section>
@@ -380,7 +378,6 @@ export default function LandingPage() {
             <Link href="/privacy">{t("landing.footer.privacy", "Confidentialité")}</Link>
             <Link href="/cookies">Cookies</Link>
             <Link href="/community-rules">{t("landing.footer.rules", "Règles et modération")}</Link>
-            <Link href="/avis">Avis des utilisateurs</Link>
           </nav>
           <div className={`flex flex-wrap justify-between gap-2 border-t pt-4 text-sm font-medium ${dark ? "border-gray-800 text-gray-300" : "border-gray-200 text-gray-700"}`}>
             <span>© 2026 Kelo Social</span><span>{locale} · {"Version Alpha"}</span>
