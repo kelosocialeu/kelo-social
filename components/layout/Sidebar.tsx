@@ -56,8 +56,11 @@ export default function Sidebar({ handle, onLogout }: SidebarProps) {
   const sidebarContent = (
     <aside className={`fixed inset-y-0 left-0 z-30 hidden h-screen flex-col justify-between border-r border-kelo-border bg-white transition-[width] duration-200 md:flex ${collapsed ? "w-20 p-3" : "w-72 p-6"}`}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
-        <div className={`mb-5 flex items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}><Logo className="h-9 w-auto"/>{!collapsed && <span className="text-lg font-extrabold text-kelo-text">Kelo</span>}</div>
-        <div className={`mb-3 flex ${collapsed ? "justify-center" : "justify-end"}`}><button type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Développer la barre de navigation" : "Rétracter la barre de navigation"} title={collapsed ? "Développer la navigation" : "Rétracter la navigation"} className="flex h-9 w-9 items-center justify-center rounded-xl text-kelo-secondary transition hover:bg-kelo-background">{collapsed ? <ChevronRight className="h-5 w-5"/> : <ChevronLeft className="h-5 w-5"/>}</button></div>
+        <div className={`group relative mb-5 flex min-h-10 items-center ${collapsed ? "justify-center" : "gap-2 px-2"}`}>
+          <Logo className="h-9 w-auto"/>
+          {!collapsed && <><span className="text-lg font-extrabold text-kelo-text">Kelo</span><button type="button" onClick={toggleCollapsed} aria-label="Rétracter la barre de navigation" title="Rétracter la navigation" className="ml-auto flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-kelo-secondary transition hover:bg-kelo-background"><ChevronLeft className="h-5 w-5"/></button></>}
+          {collapsed && <button type="button" onClick={toggleCollapsed} aria-label="Développer la barre de navigation" title="Survoler le logo puis cliquer pour développer la navigation" className="absolute inset-0 flex items-center justify-center rounded-xl bg-white/90 text-kelo-primary opacity-0 shadow-sm transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"><ChevronRight className="h-5 w-5"/></button>}
+        </div>
         <nav className="flex flex-col gap-1 text-base font-semibold text-kelo-text">
           {NAV_ITEMS.map(({ href, key, fallback, icon: Icon }) => {
             const active = isRouteActive(pathname, href);
