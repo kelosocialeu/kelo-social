@@ -18,7 +18,7 @@ function normalizeQuery(query: string): string {
 }
 
 function makeKey(query: string, limit: number): string {
-  return `${normalizeQuery(query).toLocaleLowerCase()}: ${limit}`;
+  return `${normalizeQuery(query).toLocaleLowerCase()}:${limit}`;
 }
 
 function getFresh<T>(cache: Map<string, SearchCacheEntry<T>>, key: string): T | undefined {

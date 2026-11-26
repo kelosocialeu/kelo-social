@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const APPVIEWS = [
-  "https://public.api.bsky.app/xrpc",
   "https://api.bsky.app/xrpc",
+  "https://public.api.bsky.app/xrpc",
 ];
 
 const SEARCH_CACHE_HEADERS = {
@@ -66,13 +66,25 @@ async function searchPosts(query: string, limit: number, cursor: string) {
     sort: "latest",
   });
 
-  // Le curseur doit être transmis à l'AppView pour obtenir la page suivante.
-  if (cursor) params.set("cursor", cursor);
+  // L'AppView publique bloque la pagination searchPosts par cursor (403).
+  // On utilise donc le timestamp du dernier résultat comme borne exclusive.
+  if (cursor) {
+    const timestamp = new Date(cursor);
+    if (!Number.isNaN(timestamp.getTime())) {
+      params.set("until", timestamp.toISOString());
+    }
+  }
 
   const data = await fetchJsonFromAppView("app.bsky.feed.searchPosts", params);
+  const items = Array.isArray(data.posts) ? data.posts : [];
+  const lastPost = items[items.length - 1];
+  const lastCreatedAt = lastPost?.record?.createdAt;
+
   return {
-    items: Array.isArray(data.posts) ? data.posts : [],
-    cursor: typeof data.cursor === "string" && data.cursor ? data.cursor : null,
+    items,
+    cursor: typeof lastCreatedAt === "string" && !Number.isNaN(Date.parse(lastCreatedAt))
+      ? new Date(lastCreatedAt).toISOString()
+      : null,
   };
 }
 
