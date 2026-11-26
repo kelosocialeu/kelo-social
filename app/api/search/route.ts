@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const APPVIEWS = [
-  "https://api.bsky.app/xrpc",
   "https://public.api.bsky.app/xrpc",
+  "https://api.bsky.app/xrpc",
 ];
 
-function normalizeActorQuery(query: string) {
-  return query.trim().replace(/^@+/, "").trim();
-}
-
 const SEARCH_CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+  "Cache-Control": "public, s-maxage=20, stale-while-revalidate=60",
 };
 
 function normalize(value: string | null) {
   return (value || "").trim();
+}
+
+function normalizeActorQuery(query: string) {
+  return query.replace(/^@+/, "").trim();
 }
 
 function boundedLimit(raw: string | null) {
@@ -29,7 +29,7 @@ async function fetchJsonFromAppView(path: string, params: URLSearchParams) {
 
   for (const base of APPVIEWS) {
     const url = new URL(`${base}/${path}`);
-    params.forEach((value, key) => url.searchParams.append(key, value));
+    params.forEach((value, key) => url.searchParams.set(key, value));
 
     try {
       const response = await fetch(url.toString(), {
@@ -38,7 +38,7 @@ async function fetchJsonFromAppView(path: string, params: URLSearchParams) {
           "User-Agent": "KeloSocial/1.0 (+https://kelosocial.eu)",
         },
         cache: "no-store",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(12_000),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -60,17 +60,19 @@ async function fetchJsonFromAppView(path: string, params: URLSearchParams) {
 }
 
 async function searchPosts(query: string, limit: number, cursor: string) {
-  const params = new URLSearchParams();
-  params.set("q", query);
-  params.set("limit", String(limit));
-  params.set("sort", "latest");
-  // Anonymous search pagination with `cursor` is currently rejected by Bluesky AppView.
-  void cursor;
+  const params = new URLSearchParams({
+    q: query,
+    limit: String(limit),
+    sort: "latest",
+  });
+
+  // Le curseur doit être transmis à l'AppView pour obtenir la page suivante.
+  if (cursor) params.set("cursor", cursor);
 
   const data = await fetchJsonFromAppView("app.bsky.feed.searchPosts", params);
   return {
     items: Array.isArray(data.posts) ? data.posts : [],
-    cursor: typeof data.cursor === "string" ? data.cursor : null,
+    cursor: typeof data.cursor === "string" && data.cursor ? data.cursor : null,
   };
 }
 
@@ -80,36 +82,34 @@ export async function GET(request: NextRequest) {
   const cursor = normalize(request.nextUrl.searchParams.get("cursor"));
   const limit = boundedLimit(request.nextUrl.searchParams.get("limit"));
 
+  if (type !== "accounts" && type !== "posts") {
+    return NextResponse.json({ error: "Type de recherche invalide." }, { status: 400 });
+  }
+
   if (query.length < 2) {
-    return NextResponse.json({ items: [], cursor: null });
+    return NextResponse.json({ items: [], cursor: null }, { headers: SEARCH_CACHE_HEADERS });
   }
 
   try {
     if (type === "accounts") {
-      const params = new URLSearchParams();
-      params.set("q", normalizeActorQuery(query));
-      params.set("limit", String(limit));
+      const params = new URLSearchParams({
+        q: normalizeActorQuery(query),
+        limit: String(limit),
+      });
       if (cursor) params.set("cursor", cursor);
 
       const data = await fetchJsonFromAppView("app.bsky.actor.searchActors", params);
       return NextResponse.json(
         {
           items: Array.isArray(data.actors) ? data.actors : [],
-          cursor: typeof data.cursor === "string" ? data.cursor : null,
+          cursor: typeof data.cursor === "string" && data.cursor ? data.cursor : null,
         },
         { headers: SEARCH_CACHE_HEADERS },
       );
     }
 
-    if (type === "posts") {
-      const result = await searchPosts(query, limit, cursor);
-      return NextResponse.json(result, { headers: SEARCH_CACHE_HEADERS });
-    }
-
-    return NextResponse.json(
-      { error: "Type de recherche invalide." },
-      { status: 400 },
-    );
+    const result = await searchPosts(query, limit, cursor);
+    return NextResponse.json(result, { headers: SEARCH_CACHE_HEADERS });
   } catch (error) {
     console.error("[api/search]", { type, query, error });
 
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
             : "La recherche de comptes est temporairement indisponible.",
         upstreamStatus: upstreamStatus || undefined,
       },
-      { status: 502 },
+      { status: 502, headers: { "Cache-Control": "no-store" } },
     );
   }
 }

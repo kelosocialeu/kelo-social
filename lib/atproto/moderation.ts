@@ -8,23 +8,53 @@ const MODERATION_LABELER_DID =
 const labelerStatusCache = new Map<string, boolean>();
 const labelerStatusPending = new Map<string, Promise<boolean>>();
 
+export async function areModerationLabelerAccounts(dids: string[]): Promise<Set<string>> {
+  const normalized = Array.from(new Set(
+    dids.map((did) => did?.trim().toLowerCase()).filter((did): did is string => !!did)
+  ));
+  const result = new Set<string>();
+  const missing = normalized.filter((did) => !labelerStatusCache.has(did));
+
+  normalized.forEach((did) => {
+    if (labelerStatusCache.get(did) === true) result.add(did);
+  });
+
+  // getServices accepte plusieurs DID : éviter une requête réseau par compte affiché.
+  for (let index = 0; index < missing.length; index += 25) {
+    const batch = missing.slice(index, index + 25);
+    try {
+      const agent = await getReadAgent();
+      const response = await (agent.api.app.bsky.labeler as any).getServices({
+        dids: batch,
+        detailed: true,
+      });
+      const found = new Set<string>(
+        (response?.data?.views || [])
+          .map((service: any) => service?.creator?.did?.toLowerCase())
+          .filter((did: unknown): did is string => typeof did === "string")
+      );
+      batch.forEach((did) => {
+        labelerStatusCache.set(did, found.has(did));
+        if (found.has(did)) result.add(did);
+      });
+    } catch {
+      // Ne pas mémoriser un échec réseau comme une réponse négative définitive.
+    }
+  }
+
+  return result;
+}
+
 export async function isModerationLabelerAccount(did?: string | null): Promise<boolean> {
   const normalized = did?.trim().toLowerCase();
   if (!normalized) return false;
   if (labelerStatusCache.has(normalized)) return labelerStatusCache.get(normalized)!;
   const pending = labelerStatusPending.get(normalized);
   if (pending) return pending;
-  const request = (async () => {
-    try {
-      const agent = await getReadAgent();
-      const response = await (agent.api.app.bsky.labeler as any).getServices({ dids: [normalized], detailed: true });
-      const result = (response?.data?.views || []).some((service: any) => service?.creator?.did?.toLowerCase() === normalized);
-      labelerStatusCache.set(normalized, result);
-      return result;
-    } catch {
-      return false;
-    }
-  })().finally(() => labelerStatusPending.delete(normalized));
+
+  const request = areModerationLabelerAccounts([normalized])
+    .then((result) => result.has(normalized))
+    .finally(() => labelerStatusPending.delete(normalized));
   labelerStatusPending.set(normalized, request);
   return request;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
@@ -13,7 +13,7 @@ import PostCard from "@/components/feed/PostCard";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { getStoredSession } from "@/services/auth.service";
-import { isModerationLabelerAccount } from "@/lib/atproto/moderation";
+import { areModerationLabelerAccounts } from "@/lib/atproto/moderation";
 import {
   searchNetworkActorsPage,
   searchNetworkPostsPage,
@@ -62,8 +62,15 @@ function SearchContent() {
     if (session) setMyDid(session.did);
   }, [checked]);
 
+  const activeQueryRef = useRef(query.trim());
+  activeQueryRef.current = query.trim();
+
   useEffect(() => {
     const trimmed = query.trim();
+    const controller = new AbortController();
+    let cancelled = false;
+
+    setLoadingMore(false);
     if (trimmed.length < 2) {
       setPosts([]);
       setActors([]);
@@ -72,7 +79,7 @@ function SearchContent() {
       setPostError(null);
       setActorError(null);
       setSearching(false);
-      return;
+      return () => controller.abort();
     }
 
     setSearching(true);
@@ -83,9 +90,11 @@ function SearchContent() {
 
     const timeout = window.setTimeout(async () => {
       const [postResult, actorResult] = await Promise.allSettled([
-        searchNetworkPostsPage(trimmed, 50),
-        searchNetworkActorsPage(trimmed, 50),
+        searchNetworkPostsPage(trimmed, 50, undefined, controller.signal),
+        searchNetworkActorsPage(trimmed, 50, undefined, controller.signal),
       ]);
+
+      if (cancelled || controller.signal.aborted) return;
 
       if (postResult.status === "fulfilled") {
         setPosts(formatSearchPosts(postResult.value.items));
@@ -110,58 +119,68 @@ function SearchContent() {
       setSearching(false);
     }, 350);
 
-    return () => window.clearTimeout(timeout);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, [query]);
 
   useEffect(() => {
     let cancelled = false;
-    const candidates = actors.filter((actor: any) => actor?.did && !checkedActorDids.has(actor.did));
+    const candidates = actors
+      .map((actor: any) => actor?.did)
+      .filter((did: string | undefined) => !!did && !checkedActorDids.has(did));
+
     if (candidates.length === 0) return;
-    void Promise.all(candidates.map(async (actor: any) => ({
-      did: actor.did,
-      isModeration: await isModerationLabelerAccount(actor.did),
-    }))).then((results) => {
+
+    void areModerationLabelerAccounts(candidates).then((labelerDids) => {
       if (cancelled) return;
-      setCheckedActorDids((current) => new Set([...current, ...results.map(({ did }) => did)]));
-      setModerationActorDids((current) => {
-        const next = new Set(current);
-        results.forEach(({ did, isModeration }) => { if (isModeration) next.add(did); });
-        return next;
-      });
+      setCheckedActorDids((current) => new Set([...current, ...candidates]));
+      setModerationActorDids((current) => new Set([...current, ...labelerDids]));
+    }).catch((error) => {
+      console.error("Impossible de vérifier les comptes de modération :", error);
     });
+
     return () => { cancelled = true; };
   }, [actors, checkedActorDids]);
 
   const loadMorePosts = async () => {
-    if (!postCursor || loadingMore) return;
+    const requestedQuery = query.trim();
+    if (!postCursor || loadingMore || requestedQuery.length < 2) return;
     setLoadingMore(true);
     setPostError(null);
     try {
-      const page = await searchNetworkPostsPage(query.trim(), 50, postCursor);
+      const page = await searchNetworkPostsPage(requestedQuery, 50, postCursor);
+      if (activeQueryRef.current !== requestedQuery) return;
       const formatted = formatSearchPosts(page.items);
       setPosts((current) => appendUnique(current, formatted, (post: any) => post.uri));
       setPostCursor(page.cursor);
     } catch (loadError) {
+      if (activeQueryRef.current !== requestedQuery) return;
       console.error(loadError);
       setPostError("Impossible de charger davantage de publications.");
     } finally {
-      setLoadingMore(false);
+      if (activeQueryRef.current === requestedQuery) setLoadingMore(false);
     }
   };
 
   const loadMoreActors = async () => {
-    if (!actorCursor || loadingMore) return;
+    const requestedQuery = query.trim();
+    if (!actorCursor || loadingMore || requestedQuery.length < 2) return;
     setLoadingMore(true);
     setActorError(null);
     try {
-      const page = await searchNetworkActorsPage(query.trim(), 50, actorCursor);
+      const page = await searchNetworkActorsPage(requestedQuery, 50, actorCursor);
+      if (activeQueryRef.current !== requestedQuery) return;
       setActors((current) => appendUnique(current, page.items, (actor: any) => actor.did));
       setActorCursor(page.cursor);
     } catch (loadError) {
+      if (activeQueryRef.current !== requestedQuery) return;
       console.error(loadError);
       setActorError("Impossible de charger davantage de comptes.");
     } finally {
-      setLoadingMore(false);
+      if (activeQueryRef.current === requestedQuery) setLoadingMore(false);
     }
   };
 
