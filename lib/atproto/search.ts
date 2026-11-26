@@ -14,7 +14,7 @@ const postsCache = new Map<string, SearchCacheEntry<any[]>>();
 const actorsCache = new Map<string, SearchCacheEntry<any[]>>();
 
 function normalizeQuery(query: string): string {
-  return query.trim().replace(/\\s+/g, " ");
+  return query.trim().replace(/\s+/g, " ");
 }
 
 function makeKey(query: string, limit: number): string {
