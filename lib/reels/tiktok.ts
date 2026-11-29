@@ -139,7 +139,7 @@ export async function listTikTokVideos() {
     const handle = (video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase();
     if (video.status !== "active" || blocked.has(handle)) return false;
     return video.source === "community" || selected.has(handle);
-  });
+  }).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
 export async function listTikTokAdminData() {
