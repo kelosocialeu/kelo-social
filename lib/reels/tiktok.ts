@@ -257,7 +257,7 @@ export async function saveAuthorizedTikTokCreator(input: {
   const existing = existingByOpenId || existingRecords.find((item) => item.value.handle.toLowerCase() === handle.toLowerCase())?.value;
   const record: TikTokCreatorRecord = {
     handle: handle.toLowerCase(),
-    profileUrl: profileUrl.startsWith("https://www.tiktok.com/@") ? profileUrl : `https://www.tiktok.com/@${handle}`,
+    profileUrl: profileUrl.startsWith("https://www.tiktok.com/@") ? profileUrl : "https://www.tiktok.com/",
     displayName: String(input.displayName || handle).slice(0, 120),
     avatarUrl: typeof input.avatarUrl === "string" && input.avatarUrl.startsWith("https://") ? input.avatarUrl : null,
     bio: String(input.bio || "").slice(0, 300),
