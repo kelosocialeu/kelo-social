@@ -347,6 +347,7 @@ export default function AdminPage() {
             body: JSON.stringify({
               session,
               targetHandle: account.handle,
+              targetPlatform: account.platform || "atproto",
               status: certificationStatus,
             }),
           });
@@ -662,10 +663,6 @@ export default function AdminPage() {
                                 key={account.did}
                                 type="button"
                                 onClick={() => {
-                                  if (account.platform === "tiktok") {
-                                    setSearchError("Cette action n’est pas possible : ce compte est connecté à TikTok et ne possède pas de compte AT Protocol certifiable.");
-                                    return;
-                                  }
                                   addSelectedAccount(account);
                                 }}
                                 className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-kelo-background"
@@ -699,7 +696,7 @@ export default function AdminPage() {
                                   <p className="truncate text-xs text-kelo-muted">
                                     @{account.handle}{account.platform === "tiktok" ? " · Compte externe" : ""}
                                   </p>
-                                  {account.platform === "tiktok" && <p className="mt-1 text-[11px] font-semibold text-amber-700">Certification et certificateur de confiance indisponibles</p>}
+                                  {account.platform === "tiktok" && <p className="mt-1 text-[11px] font-semibold text-emerald-700">Certification Kelo Social disponible · identité TikTok externe</p>}
                                 </div>
                               </button>
                             );
@@ -773,8 +770,8 @@ export default function AdminPage() {
                   }
                 >
                   <option value="certified">Compte certifié</option>
-                  <option value="trusted-verifier">
-                    Certificateur de confiance
+                  <option value="trusted-verifier" disabled={selectedAccounts.some((account) => account.platform === "tiktok")}>
+                    Certificateur de confiance (AT Protocol uniquement)
                   </option>
                   <option value="none">Révoquer la certification</option>
                 </Select>
