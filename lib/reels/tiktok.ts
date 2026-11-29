@@ -186,3 +186,12 @@ export async function removeTikTokVideo(id: string) {
   if (!/^\d{8,25}$/.test(id)) throw new Error("Identifiant vidéo invalide.");
   await deleteRecord(TIKTOK_VIDEO_COLLECTION, id);
 }
+
+export async function removeTikTokCreator(input: unknown) {
+  if (typeof input !== "string" || !/^[A-Za-z0-9._-]{2,50}$/.test(input.replace(/^@/, ""))) throw new Error("Compte TikTok invalide.");
+  const handle = input.replace(/^@/, "").toLowerCase();
+  const agent = await getAdminAgent();
+  const repo = await agent.api.com.atproto.repo.describeRepo({ repo: adminRepoDid() });
+  await agent.api.com.atproto.repo.deleteRecord({ repo: repo.data.did, collection: TIKTOK_CREATOR_COLLECTION, rkey: rkey(handle) });
+  return { handle };
+}
