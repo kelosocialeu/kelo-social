@@ -63,7 +63,18 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
       if (data.type === "onPlayerReady") setPlayerReady(true);
       if (data.type === "onStateChange") setPlaying(data.value === 1);
       if (data.type === "onMute" && typeof data.value === "boolean") setMuted(data.value);
-      if (data.type === "onPlayerError" || data.type === "onError") setFailed(true);
+      if (data.type === "onPlayerError" || data.type === "onError") {
+        setFailed(true);
+        const errorCode = Number(data.value?.errorCode ?? data.errorCode ?? data.value);
+        if (errorCode === 1001) {
+          void fetch("/api/reels/tiktok/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ videoId: video.videoId }),
+            keepalive: true,
+          }).catch(() => {});
+        }
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
