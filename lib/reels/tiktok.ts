@@ -211,3 +211,21 @@ export async function removeTikTokCreator(input: unknown) {
   await agent.api.com.atproto.repo.deleteRecord({ repo: repo.data.did, collection: TIKTOK_CREATOR_COLLECTION, rkey: rkey(handle) });
   return { handle };
 }
+
+export async function checkTikTokVideoAvailability(videoId: string) {
+  if (!/^\d{8,25}$/.test(videoId)) throw new Error("Identifiant vidéo invalide.");
+  const videos = await listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION);
+  const existing = videos.find((item) => item.value.videoId === videoId);
+  if (!existing || existing.value.status !== "active") return { removed: false, found: false };
+  try {
+    await fetchTikTokOEmbed(existing.value.url);
+    return { removed: false, found: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (!/introuvable, privée ou supprimée|n’a pas retourné une vidéo intégrable/i.test(message)) {
+      return { removed: false, found: true, retry: true };
+    }
+    await putRecord(TIKTOK_VIDEO_COLLECTION, videoId, { ...existing.value, status: "removed", removedAt: new Date().toISOString() } as unknown as Record<string, unknown>);
+    return { removed: true, found: true };
+  }
+}
