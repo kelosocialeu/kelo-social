@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { searchAuthorizedTikTokCreators } from "@/lib/reels/tiktok";
 
 const APPVIEWS = [
   "https://api.bsky.app/xrpc",
@@ -110,11 +111,66 @@ export async function GET(request: NextRequest) {
       });
       if (cursor) params.set("cursor", cursor);
 
-      const data = await fetchJsonFromAppView("app.bsky.actor.searchActors", params);
+      // Une seule recherche publique : comptes AT Protocol et créateurs TikTok.
+      // Les deux sources sont isolées pour qu'une panne de l'une ne masque pas l'autre.
+      const [atprotoResult, tiktokResult] = await Promise.allSettled([
+        fetchJsonFromAppView("app.bsky.actor.searchActors", params),
+        searchAuthorizedTikTokCreators(normalizeActorQuery(query)),
+      ]);
+
+      const warnings: string[] = [];
+      const atprotoActors = atprotoResult.status === "fulfilled"
+        ? (Array.isArray(atprotoResult.value.actors) ? atprotoResult.value.actors : [])
+        : [];
+      const tiktokActors = tiktokResult.status === "fulfilled"
+        ? tiktokResult.value.map((creator) => ({
+            did: creator.did,
+            handle: creator.handle,
+            displayName: creator.displayName,
+            avatar: creator.avatar,
+            description: "",
+            platform: "tiktok" as const,
+            profileUrl: creator.profileUrl,
+            profileDataStatus: creator.profileDataStatus,
+          }))
+        : [];
+
+      if (atprotoResult.status === "rejected") {
+        console.error("[api/search] AT Protocol account search failed:", atprotoResult.reason);
+        warnings.push("La recherche AT Protocol est temporairement indisponible.");
+      }
+      if (tiktokResult.status === "rejected") {
+        console.error("[api/search] TikTok account search failed:", tiktokResult.reason);
+        warnings.push("La recherche des créateurs TikTok est temporairement indisponible.");
+      }
+
+      if (atprotoResult.status === "rejected" && tiktokResult.status === "rejected") {
+        return NextResponse.json(
+          { error: "La recherche de comptes est temporairement indisponible.", warnings },
+          { status: 502, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+
+      const items = [...atprotoActors, ...tiktokActors].sort((a: any, b: any) => {
+        const score = (actor: any) => {
+          const handle = String(actor.handle || "").toLowerCase();
+          const name = String(actor.displayName || "").toLowerCase();
+          const normalized = normalizeActorQuery(query).toLowerCase();
+          if (handle === normalized) return 0;
+          if (handle.startsWith(normalized)) return 1;
+          if (name.startsWith(normalized)) return 2;
+          return 3;
+        };
+        return score(a) - score(b);
+      });
+
       return NextResponse.json(
         {
-          items: Array.isArray(data.actors) ? data.actors : [],
-          cursor: typeof data.cursor === "string" && data.cursor ? data.cursor : null,
+          items,
+          cursor: atprotoResult.status === "fulfilled" && typeof atprotoResult.value.cursor === "string"
+            ? atprotoResult.value.cursor
+            : null,
+          warnings,
         },
         { headers: SEARCH_CACHE_HEADERS },
       );
