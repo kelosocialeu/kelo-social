@@ -1,10 +1,12 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { AtpAgent } from "@atproto/api";
 
 export const TIKTOK_VIDEO_COLLECTION = "eu.kelosocial.reels.tiktokvideo";
 export const TIKTOK_CREATOR_COLLECTION = "eu.kelosocial.reels.tiktokcreator";
 export const TIKTOK_BLOCK_COLLECTION = "eu.kelosocial.reels.tiktokblock";
+export const TIKTOK_LIKE_COLLECTION = "eu.kelosocial.reels.tiktoklike";
 
 export type TikTokVideoRecord = {
   id: string;
@@ -263,6 +265,33 @@ export async function removeTikTokCreator(input: unknown) {
   const repo = await agent.api.com.atproto.repo.describeRepo({ repo: adminRepoDid() });
   await agent.api.com.atproto.repo.deleteRecord({ repo: repo.data.did, collection: TIKTOK_CREATOR_COLLECTION, rkey: rkey(handle) });
   return { handle };
+}
+
+export async function getTikTokVideoLikeState(videoId: string, did: string) {
+  if (!/^\\d{8,25}$/.test(videoId) || !/^did:(?:plc|web):[^\\s]+$/.test(did)) throw new Error("Vidéo ou identité invalide.");
+  const [videos, likes] = await Promise.all([
+    listTikTokVideos(),
+    listCollection<{ videoId: string; did: string; createdAt: string }>(TIKTOK_LIKE_COLLECTION),
+  ]);
+  if (!videos.some((video) => video.videoId === videoId)) return { liked: false, likeCount: 0 };
+  const matching = likes.filter((item) => item.value.videoId === videoId);
+  return { liked: matching.some((item) => item.value.did === did), likeCount: matching.length };
+}
+
+export async function setTikTokVideoLike(videoId: string, did: string, liked: boolean) {
+  if (!/^\\d{8,25}$/.test(videoId) || !/^did:(?:plc|web):[^\\s]+$/.test(did)) throw new Error("Vidéo ou identité invalide.");
+  const videos = await listTikTokVideos();
+  if (!videos.some((video) => video.videoId === videoId)) throw new Error("Cette vidéo n’est plus disponible dans les Réels.");
+  const key = createHash("sha256").update(`${videoId}: ${did}`).digest("hex").slice(0, 32);
+  const likes = await listCollection<{ videoId: string; did: string; createdAt: string }>(TIKTOK_LIKE_COLLECTION);
+  const exists = likes.some((item) => item.value.videoId === videoId && item.value.did === did);
+  if (liked && !exists) {
+    await putRecord(TIKTOK_LIKE_COLLECTION, key, { videoId, did, createdAt: new Date().toISOString() });
+  } else if (!liked && exists) {
+    await deleteRecord(TIKTOK_LIKE_COLLECTION, key);
+  }
+  const next = await listCollection<{ videoId: string; did: string; createdAt: string }>(TIKTOK_LIKE_COLLECTION);
+  return { liked, likeCount: next.filter((item) => item.value.videoId === videoId).length };
 }
 
 export async function checkTikTokVideoAvailability(videoId: string) {
