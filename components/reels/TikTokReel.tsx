@@ -33,17 +33,20 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
   useEffect(() => {
     const node = sectionRef.current;
     if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setLoaded(true);
-      const isVisible = entry.isIntersecting && entry.intersectionRatio >= 0.65;
-      setVisible(isVisible);
-    }, { rootMargin: "400px 0px", threshold: [0.1, 0.65] });
-    observer.observe(node);
-    return () => observer.disconnect();
+    const loadObserver = new IntersectionObserver(([entry]) => {
+      setLoaded(entry.isIntersecting);
+    }, { rootMargin: "500px 0px", threshold: 0.01 });
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting && entry.intersectionRatio >= 0.65);
+    }, { threshold: [0.65] });
+    loadObserver.observe(node);
+    visibilityObserver.observe(node);
+    return () => { loadObserver.disconnect(); visibilityObserver.disconnect(); };
   }, []);
 
   useEffect(() => {
-    if (!loaded || !playerReady) return;
+    if (!loaded) { setPlayerReady(false); return; }
+    if (!playerReady) return;
     if (visible) {
       send(muted ? "mute" : "unMute");
       send("play");
