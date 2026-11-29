@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Volume2, VolumeX, Play } from "lucide-react";
 
@@ -81,6 +82,8 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
   }, []);
 
   const playerUrl = `https://www.tiktok.com/player/v1/${encodeURIComponent(video.videoId)}?autoplay=0&controls=0&description=0&music_info=1&rel=0`;
+  const creatorHandle = video.authorUrl.match(/@([^/?]+)/)?.[1];
+  const creatorProfileUrl = creatorHandle ? `/reels/creator/${encodeURIComponent(creatorHandle)}` : null;
 
   return (
     <section ref={sectionRef} className="relative h-[100dvh] w-full snap-start overflow-hidden bg-black text-white">
@@ -109,7 +112,13 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex items-center gap-2 text-sm font-extrabold">
             <span className="rounded-full bg-black/55 px-3 py-1">TikTok</span>
-            <span className="truncate">{video.authorName}</span>
+            {creatorProfileUrl ? (
+              <Link href={creatorProfileUrl} className="truncate underline decoration-white/40 underline-offset-4 hover:text-white/80">
+                {video.authorName} · @{creatorHandle}
+              </Link>
+            ) : (
+              <span className="truncate">{video.authorName}</span>
+            )}
           </div>
           {video.title ? <p className="line-clamp-3 max-w-xl text-sm leading-5">{video.title}</p> : null}
           <a href={video.authorUrl || video.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-white/85 underline underline-offset-4">
