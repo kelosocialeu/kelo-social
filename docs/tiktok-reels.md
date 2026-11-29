@@ -48,13 +48,13 @@ Même secret aléatoire de 64 caractères dans les deux services :
 
 Ne jamais préfixer le secret par `NEXT_PUBLIC_`.
 
-## Demandes de certification Kelo Social pour les créateurs TikTok
 
-- Après connexion OAuth TikTok, le créateur peut soumettre une demande de certification Kelo Social depuis `/tiktok/connect`.
-- Les demandes sont stockées dans le dépôt AT Protocol administrateur, collection `eu.kelosocial.reels.tiktokcertification`, avec un statut `pending`, `approved` ou `rejected`.
-- L’administration Kelo Social dispose d’une page `/admin/tiktok-certifications` pour examiner, approuver ou refuser les demandes.
+
+
+
+
 - L’API de demande utilise exclusivement la session TikTok chiffrée et httpOnly. Elle ne crée pas de session AT Protocol et ne donne aucun droit d’écriture dans Kelo Social.
-- Le badge de certification TikTok Kelo est distinct de la coche de vérification native TikTok.
+
 
 ## Limites fonctionnelles connues
 
