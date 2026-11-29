@@ -38,25 +38,27 @@ function adminRepoDid() {
 }
 
 async function getAdminAgent() {
-  if (adminAgent) {
-    try {
-      await adminAgent.api.com.atproto.server.getSession();
-      return adminAgent;
-    } catch { adminAgent = null; }
+  // Keep one authenticated agent per process. Calling getSession() before every
+  // repository operation causes needless PDS requests; concurrent list calls
+  // can otherwise trigger repeated logins and HTTP 429 RateLimitExceeded.
+  if (adminAgent) return adminAgent;
+  if (!adminAgentPromise) {
+    adminAgentPromise = (async () => {
+      const service = process.env.KELO_ADMIN_PDS_URL?.trim() || "https://pds.kelosocial.eu";
+      const identifier = process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || "kelosocial.eu";
+      const password = process.env.KELO_ADMIN_ATPROTO_PASSWORD?.trim();
+      if (!password) throw new Error("KELO_ADMIN_ATPROTO_PASSWORD est absent de la configuration serveur.");
+      const agent = new AtpAgent({ service });
+      await agent.login({ identifier, password });
+      adminAgent = agent;
+      return agent;
+    })();
   }
-  if (adminAgentPromise) return adminAgentPromise;
-  adminAgentPromise = (async () => {
-    const service = process.env.KELO_ADMIN_PDS_URL?.trim() || "https://pds.kelosocial.eu";
-    const identifier = process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || "kelosocial.eu";
-    const password = process.env.KELO_ADMIN_ATPROTO_PASSWORD?.trim();
-    if (!password) throw new Error("KELO_ADMIN_ATPROTO_PASSWORD est absent de la configuration serveur.");
-    const agent = new AtpAgent({ service });
-    await agent.login({ identifier, password });
-    adminAgent = agent;
-    return agent;
-  })();
-  try { return await adminAgentPromise; }
-  finally { adminAgentPromise = null; }
+  try {
+    return await adminAgentPromise;
+  } finally {
+    adminAgentPromise = null;
+  }
 }
 
 export async function normalizeTikTokVideoUrl(input: unknown): Promise<string> {
