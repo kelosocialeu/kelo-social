@@ -4,7 +4,7 @@ import { AtpAgent } from "@atproto/api";
 import { CERTIFICATION_SUPPRESSION_COLLECTION } from "@/lib/atproto/certification-suppressions";
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
 import { isAdminDid, verifySession, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
-import { isAuthorizedTikTokCreatorHandle } from "@/lib/reels/tiktok";
+import { getSelectedTikTokCreatorForCertification } from "@/lib/reels/tiktok";
 
 const CERTIFICATION_COLLECTION = "eu.kelosocial.certification";
 
@@ -179,6 +179,7 @@ export async function POST(request: Request) {
     const session = body?.session;
     const rawTargetHandle = typeof body?.targetHandle === "string" ? body.targetHandle : "";
     const rawTargetDid = typeof body?.targetDid === "string" ? body.targetDid : "";
+    const targetPlatform = body?.targetPlatform === "tiktok" ? "tiktok" : "atproto";
     const status = body?.status;
 
     if (!isValidSession(session)) return NextResponse.json({ error: "Session invalide ou incomplète. Reconnectez-vous." }, { status: 401 });
@@ -200,19 +201,56 @@ export async function POST(request: Request) {
     const targetHandle = normalizeHandle(rawTargetHandle);
     if (targetHandle.length > 253 || !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(targetHandle)) return NextResponse.json({ error: "Handle cible invalide." }, { status: 400 });
 
-    if (await isAuthorizedTikTokCreatorHandle(targetHandle)) {
-      return NextResponse.json({ error: "Cette action n’est pas possible : ce compte est connecté à TikTok et ne possède pas de compte AT Protocol certifiable." }, { status: 400 });
+    let subjectDid = normalizeDid(rawTargetDid);
+    let subjectPlatform: "atproto" | "tiktok" = "atproto";
+    let subjectId = subjectDid;
+
+    if (targetPlatform === "tiktok") {
+      const creator = await getSelectedTikTokCreatorForCertification(targetHandle);
+      if (!creator) {
+        return NextResponse.json({ error: "Ce compte TikTok n’est pas dans la sélection active de Kelo Modération ou il est bloqué." }, { status: 404 });
+      }
+      if (status === "trusted-verifier") {
+        return NextResponse.json({ error: "Un compte TikTok peut recevoir la certification Kelo Social, mais ne peut pas devenir certificateur de confiance : cette fonction exige une identité Kelo/AT Protocol connectée." }, { status: 400 });
+      }
+      subjectPlatform = "tiktok";
+      subjectId = creator.handle.toLowerCase();
+      subjectDid = `tiktok:${subjectId}`;
+    } else {
+      if (await getSelectedTikTokCreatorForCertification(targetHandle)) {
+        return NextResponse.json({ error: "Ce nom correspond à un compte TikTok. Sélectionnez le résultat portant le badge TikTok pour gérer sa certification." }, { status: 400 });
+      }
+      if (!subjectDid || !isValidDid(subjectDid)) {
+        // Résoudre les handles via le PDS officiel Kelo Social, jamais via
+        // le PDS découvert sur une session ou un ancien fournisseur.
+        const resolver = new AtpAgent({ service: CERTIFICATION_REPO_PDS_URL });
+        const resolved = await resolver.api.com.atproto.identity.resolveHandle({ handle: targetHandle });
+        subjectDid = resolved.data.did || "";
+      }
+      if (!subjectDid || !isValidDid(subjectDid)) return NextResponse.json({ error: "Impossible de trouver le DID du compte cible." }, { status: 404 });
+      subjectId = subjectDid;
     }
 
-    let subjectDid = normalizeDid(rawTargetDid);
-    if (!subjectDid || !isValidDid(subjectDid)) {
-      // Résoudre les handles via le PDS officiel Kelo Social, jamais via
-      // le PDS découvert sur une session ou un ancien fournisseur.
-      const resolver = new AtpAgent({ service: CERTIFICATION_REPO_PDS_URL });
-      const resolved = await resolver.api.com.atproto.identity.resolveHandle({ handle: targetHandle });
-      subjectDid = resolved.data.did || "";
+    if (status === "none" && requesterIsAdmin && subjectPlatform === "tiktok") {
+      const records = await certificationRepo.agent.api.com.atproto.repo.listRecords({
+        repo: certificationRepo.repoDid,
+        collection: CERTIFICATION_COLLECTION,
+        limit: 100,
+      });
+      const matching = records.data.records.filter((item: any) =>
+        item.value?.subjectPlatform === "tiktok" &&
+        String(item.value?.subjectId || "").toLowerCase() === subjectId
+      );
+      for (const item of matching) {
+        const key = item.uri.split("/").pop();
+        if (key) await certificationRepo.agent.api.com.atproto.repo.deleteRecord({
+          repo: certificationRepo.repoDid,
+          collection: CERTIFICATION_COLLECTION,
+          rkey: key,
+        });
+      }
+      return NextResponse.json({ success: true, action: matching.length ? "revoked" : "already-revoked", subjectHandle: targetHandle, subjectPlatform: "tiktok" });
     }
-    if (!subjectDid || !isValidDid(subjectDid)) return NextResponse.json({ error: "Impossible de trouver le DID du compte cible." }, { status: 404 });
 
     if (status === "none" && requesterIsAdmin) {
       // Retirer un certificateur de confiance supprime son record AT Protocol.
@@ -258,17 +296,17 @@ export async function POST(request: Request) {
     if (requesterIsAdmin) await makeCertificationVisibleLocally(certificationRepo.agent, certificationRepo.repoDid, subjectDid);
 
     const issuedAt = existingOwnRecord?.issuedAt || new Date().toISOString();
-    const response = await certificationRepo.agent.api.com.atproto.repo.putRecord({ repo: certificationRepo.repoDid, collection: CERTIFICATION_COLLECTION, rkey: recordKey, record: { $type: CERTIFICATION_COLLECTION, subjectDid, subjectHandle: targetHandle, status, issuedAt, issuerDid: requester.did, issuerHandle: requester.handle }, validate: false });
+    const response = await certificationRepo.agent.api.com.atproto.repo.putRecord({ repo: certificationRepo.repoDid, collection: CERTIFICATION_COLLECTION, rkey: recordKey, record: { $type: CERTIFICATION_COLLECTION, subjectDid, subjectHandle: targetHandle, subjectPlatform, subjectId, status, issuedAt, issuerDid: requester.did, issuerHandle: requester.handle }, validate: false });
 
     // Une certification attribuée par l’Admin implique automatiquement un suivi
     // depuis le même compte Admin. Les certifications déjà existantes sont
     // rattrapées par la synchronisation de la page d’administration.
     let followAction: "followed" | "already-following" | "skipped" = "skipped";
-    if (requesterIsAdmin && status === "certified") {
+    if (requesterIsAdmin && status === "certified" && subjectPlatform === "atproto") {
       followAction = await followCertifiedProfile(certificationRepo.agent, certificationRepo.repoDid, subjectDid);
     }
 
-    return NextResponse.json({ success: true, action: existingOwnRecord ? "updated" : "certified", uri: response.data.uri, cid: response.data.cid, subjectDid, subjectHandle: targetHandle, status, issuedAt, issuerDid: requester.did, issuerHandle: requester.handle, followAction });
+    return NextResponse.json({ success: true, action: existingOwnRecord ? "updated" : "certified", uri: response.data.uri, cid: response.data.cid, subjectDid, subjectHandle: targetHandle, subjectPlatform, subjectId, status, issuedAt, issuerDid: requester.did, issuerHandle: requester.handle, followAction });
   } catch (error) {
     console.error("[admin/certify] Erreur", error);
     return NextResponse.json({ error: publicErrorMessage(error) }, { status: sessionErrorStatus(error) });
