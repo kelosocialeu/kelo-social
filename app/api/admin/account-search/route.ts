@@ -200,7 +200,12 @@ export async function POST(request: NextRequest) {
     });
 
     const normalizedQuery = query.toLowerCase();
-    const combinedActors = [...actors, ...tiktokActors].sort((a, b) => {
+    const tiktokActorsWithCertification = tiktokActors.map((actor) => ({
+      ...actor,
+      certificationStatus: certificationsByDid.get(normalizeDid(actor.did))?.status || null,
+      identityVerificationType: null,
+    }));
+    const combinedActors = [...actors, ...tiktokActorsWithCertification].sort((a, b) => {
       const score = (actor: { handle: string; displayName: string }) => {
         const handle = actor.handle.toLowerCase();
         const name = actor.displayName.toLowerCase();
