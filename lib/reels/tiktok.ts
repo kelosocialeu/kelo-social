@@ -444,7 +444,8 @@ export async function requestTikTokCertification(input: {
   isVerified?: boolean | null;
 }) {
   if (!input.openId || input.openId.length > 160) throw new Error("Identité TikTok invalide.");
-  const handle = normalizeTikTokCreatorHandle(input.username || input.profileUrl || "");
+  const fallbackHandle = `tiktok-${createHash("sha256").update(input.openId).digest("hex").slice(0, 20)}`;
+  const handle = normalizeTikTokCreatorHandle(input.username || input.profileUrl || fallbackHandle);
   const records = await listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION);
   const existing = records.find((item) => item.value.openId === input.openId)?.value;
   if (existing?.status === "pending") return existing;
