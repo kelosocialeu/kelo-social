@@ -80,7 +80,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const playerUrl = `https://www.tiktok.com/player/v1/${encodeURIComponent(video.videoId)}?autoplay=0&controls=1&description=1&music_info=1&rel=0`;
+  const playerUrl = `https://www.tiktok.com/player/v1/${encodeURIComponent(video.videoId)}?autoplay=0&controls=0&description=0&music_info=1&rel=0`;
 
   return (
     <section ref={sectionRef} className="relative h-[100dvh] w-full snap-start overflow-hidden bg-black text-white">
@@ -93,7 +93,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
           allowFullScreen
           loading="lazy"
           onLoad={() => { setMuted(true); }}
-          className="absolute inset-0 h-full w-full border-0 bg-black"
+          className="pointer-events-none absolute inset-0 h-full w-full border-0 bg-black"
           style={{ colorScheme: "dark" }}
         />
       ) : (
