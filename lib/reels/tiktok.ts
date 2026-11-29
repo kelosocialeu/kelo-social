@@ -90,7 +90,8 @@ export async function fetchTikTokOEmbed(input: unknown) {
   const data = await response.json() as Record<string, unknown>;
   const videoId = typeof data.embed_product_id === "string" ? data.embed_product_id : url.match(/\/video\/(\d+)/)?.[1];
   if (!videoId || !/^\d{8,25}$/.test(videoId) || data.type !== "video") throw new Error("TikTok n’a pas retourné une vidéo intégrable.");
-  const authorUrl = typeof data.author_url === "string" && data.author_url.startsWith("https://www.tiktok.com/@") ? data.author_url : "";\n  if (!authorUrl) throw new Error("TikTok n’a pas confirmé le compte créateur de cette vidéo.");
+  const authorUrl = typeof data.author_url === "string" && data.author_url.startsWith("https://www.tiktok.com/@") ? data.author_url : "";
+  if (!authorUrl) throw new Error("TikTok n’a pas confirmé le compte créateur de cette vidéo.");
   const authorName = typeof data.author_name === "string" ? data.author_name.slice(0, 120) : "Créateur TikTok";
   const title = typeof data.title === "string" ? data.title.slice(0, 300) : "";
   const thumbnailUrl = typeof data.thumbnail_url === "string" && data.thumbnail_url.startsWith("https://") ? data.thumbnail_url : null;
