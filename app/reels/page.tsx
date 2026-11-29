@@ -721,7 +721,7 @@ function ReelFeed({ mode }: { mode: ReelMode }) {
       current.map((post: any) => (post.uri === uri ? { ...post, ...patchValue } : post))
     );
 
-  if (loading && !items.length) {
+  if (loading && !items.length && !tiktokVideos.length) {
     return (
       <div className="flex h-[100dvh] items-center justify-center text-white/70">
         Recherche de vidéos…
@@ -748,7 +748,7 @@ function ReelFeed({ mode }: { mode: ReelMode }) {
         <p className="max-w-md text-sm text-white/60">
           {mode === "following"
             ? "Les vidéos des comptes que vous suivez apparaîtront ici."
-            : "Cette page affiche uniquement les publications vidéo AT Protocol."}
+            : "Les vidéos AT Protocol et les vidéos TikTok autorisées apparaîtront ici."}
         </p>
       </div>
     );
