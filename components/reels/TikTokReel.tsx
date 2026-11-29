@@ -155,7 +155,6 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
       <div className="absolute bottom-[max(28px,env(safe-area-inset-bottom))] left-0 right-0 z-20 flex items-end gap-4 px-4 pb-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex items-center gap-2 text-sm font-extrabold">
-            <span className="rounded-full bg-black/55 px-3 py-1">TikTok</span>
             {creatorProfileUrl ? (
               <Link href={creatorProfileUrl} className="truncate underline decoration-white/40 underline-offset-4 hover:text-white/80">
                 {video.authorName} · @{creatorHandle}
@@ -163,6 +162,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
             ) : (
               <span className="truncate">{video.authorName}</span>
             )}
+            <span className="inline-flex shrink-0 items-center rounded-full bg-pink-500/90 px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm dark:bg-fuchsia-500/90">Vidéo TikTok</span>
           </div>
           {video.title ? <p className="line-clamp-3 max-w-xl text-sm leading-5">{video.title}</p> : null}
           <p className="mt-1 text-[10px] text-white/55">J’aime Kelo Social uniquement · indépendants des J’aime TikTok</p>
