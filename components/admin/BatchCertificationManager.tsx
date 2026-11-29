@@ -16,6 +16,7 @@ type Actor = {
   handle: string;
   displayName: string;
   avatar: string | null;
+  platform?: "atproto" | "tiktok";
 };
 
 function normalizeHandle(value: string) {
@@ -56,11 +57,16 @@ export default function BatchCertificationManager({
     const timer = window.setTimeout(async () => {
       setSearching(true);
       try {
-        const response = await fetch(
-          `/api/admin/account-search?q=${encodeURIComponent(clean)}`,
-          { cache: "no-store" }
-        );
+        const session = getStoredSession();
+        if (!session) throw new Error("Session administrateur introuvable. Reconnectez-vous.");
+        const response = await fetch("/api/admin/account-search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ q: clean, session }),
+        });
         const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Recherche des comptes impossible.");
         if (!cancelled) setResults(Array.isArray(data.actors) ? data.actors : []);
       } catch {
         if (!cancelled) setResults([]);
@@ -132,6 +138,7 @@ export default function BatchCertificationManager({
                   session,
                   targetHandle: normalizeHandle(actor.handle),
                   ...(targetDid ? { targetDid } : {}),
+                  ...(actor.platform === "tiktok" ? { targetPlatform: "tiktok" } : {}),
                   status: status as CertificationStatus,
                   ...(status === "certified" ? { category } : {}),
                 };
@@ -263,7 +270,10 @@ export default function BatchCertificationManager({
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">{actor.displayName}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-bold">{actor.displayName}</p>
+                      {actor.platform === "tiktok" && <span className="shrink-0 rounded-full bg-black px-2 py-0.5 text-[10px] font-bold text-white">TikTok</span>}
+                    </div>
                     <p className="truncate text-xs text-kelo-muted">@{actor.handle}</p>
                   </div>
                   {alreadySelected ? <Check className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
@@ -306,7 +316,10 @@ export default function BatchCertificationManager({
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold">{actor.displayName}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-bold">{actor.displayName}</p>
+                    {actor.platform === "tiktok" && <span className="shrink-0 rounded-full bg-black px-2 py-0.5 text-[10px] font-bold text-white">TikTok</span>}
+                  </div>
                   <p className="truncate text-xs text-kelo-muted">@{actor.handle}</p>
                 </div>
                 <button
