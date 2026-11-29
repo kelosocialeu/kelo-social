@@ -149,6 +149,7 @@ export async function GET(request: NextRequest) {
     const session = {
       profile: {
         openId: profile.open_id,
+        username: typeof profile.username === "string" ? profile.username : null,
         displayName: String(profile.display_name || "Compte TikTok").slice(0, 80),
         avatarUrl: typeof profile.avatar_url === "string" ? profile.avatar_url : null,
         bio: String(profile.bio_description || "").slice(0, 180),
