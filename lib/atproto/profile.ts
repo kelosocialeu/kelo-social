@@ -18,8 +18,22 @@ function normalizeActor(actor: string): string {
 }
 
 function isNotFoundError(error: any): boolean {
-  const status = Number(error?.status || error?.response?.status || 0);
-  const code = String(error?.error || error?.response?.data?.error || "");
+  const status = Number(
+    error?.status ??
+    error?.response?.status ??
+    error?.response?.statusCode ??
+    0
+  );
+  const code = [
+    error?.error,
+    error?.code,
+    error?.response?.data?.error,
+    error?.data?.error,
+    error?.message,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return status === 404 || /notfound|profile.*not.*found|actor.*not.*found/i.test(code);
 }
 
@@ -301,7 +315,8 @@ export async function setOwnPinnedPost(post: { uri: string; cid: string }) {
     });
     profileRecord = current.data.value as Record<string, unknown>;
   } catch (error: any) {
-    if (error?.status !== 404) throw error;
+    if (!isNotFoundError(error)) throw error;
+    // No profile exists yet; putRecord below creates it.
   }
 
   await agent.api.com.atproto.repo.putRecord({
@@ -334,7 +349,7 @@ export async function clearOwnPinnedPost() {
       rkey: "self",
     });
   } catch (error: any) {
-    if (error?.status === 404) return;
+    if (isNotFoundError(error)) return;
     throw error;
   }
 
