@@ -53,7 +53,7 @@ Ne jamais préfixer le secret par `NEXT_PUBLIC_`.
 1. oEmbed fournit les métadonnées d'une URL vidéo, pas une liste des vidéos récentes d'un créateur. Dans cette version, la sélection d'un compte et l'ajout de chaque vidéo sont deux opérations distinctes.
 2. Pour lister automatiquement les publications d'un créateur, il faudra passer par le Display API TikTok avec l'autorisation OAuth et le scope `video.list` du créateur.
 3. Le lecteur embarqué reste contrôlé par TikTok. Le lecteur officiel accepte les messages `play`, `pause`, `mute`, `unMute` et expose des événements d'état et de temps. L'autoplay peut être refusé par le navigateur.
-4. Si TikTok retire ou privatise une vidéo, le lecteur officiel ne peut plus la lire. L'administration pourra la retirer manuellement ; une vérification périodique de disponibilité sera ajoutée dans une étape suivante.
+4. Si TikTok retire ou privatise une vidéo, le lecteur officiel renvoie une erreur INVALID_VIDEO ; Kelo relance alors oEmbed côté serveur et marque le record removed si TikTok confirme que la vidéo n’est plus intégrable. Les erreurs réseau temporaires ne retirent pas la vidéo.
 
 ## Hors périmètre de cette première version
 
