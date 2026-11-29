@@ -7,8 +7,10 @@ export const runtime = "nodejs";
 function authorized(request: Request) {
   const configured = process.env.KELO_REELS_ADMIN_TOKEN || "";
   const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
-  if (configured.length < 32 || supplied.length !== configured.length) return false;
-  return timingSafeEqual(Buffer.from(supplied), Buffer.from(configured));
+  const expected = Buffer.from(configured);
+  const actual = Buffer.from(supplied);
+  if (expected.length < 32 || actual.length !== expected.length) return false;
+  return timingSafeEqual(actual, expected);
 }
 
 export async function GET(request: Request) {
