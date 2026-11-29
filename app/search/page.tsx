@@ -50,7 +50,6 @@ function SearchContent() {
   const [actorError, setActorError] = useState<string | null>(null);
   const [posts, setPosts] = useState<any[]>([]);
   const [actors, setActors] = useState<any[]>([]);
-  const [tiktokCreators, setTikTokCreators] = useState<any[]>([]);
   const [moderationActorDids, setModerationActorDids] = useState<Set<string>>(new Set());
   const [checkedActorDids, setCheckedActorDids] = useState<Set<string>>(new Set());
   const [postCursor, setPostCursor] = useState<string | undefined>();
@@ -75,7 +74,6 @@ function SearchContent() {
     if (trimmed.length < 2) {
       setPosts([]);
       setActors([]);
-      setTikTokCreators([]);
       setPostCursor(undefined);
       setActorCursor(undefined);
       setPostError(null);
@@ -126,20 +124,6 @@ function SearchContent() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [query]);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    let cancelled = false;
-    if (trimmed.length < 2) { setTikTokCreators([]); return; }
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => {
-      fetch(`/api/reels/tiktok/creators/search?q=${encodeURIComponent(trimmed)}`, { cache: "no-store", signal: controller.signal })
-        .then((response) => response.ok ? response.json() : Promise.reject(new Error("Recherche TikTok indisponible")))
-        .then((data) => { if (!cancelled) setTikTokCreators(Array.isArray(data.items) ? data.items : []); })
-        .catch((error) => { if (!cancelled && error?.name !== "AbortError") { console.error(error); setTikTokCreators([]); } });
-    }, 350);
-    return () => { cancelled = true; window.clearTimeout(timeout); controller.abort(); };
   }, [query]);
 
   useEffect(() => {
@@ -239,7 +223,7 @@ function SearchContent() {
           {hasQuery && (
             <div className="flex w-full border-t border-kelo-border text-sm">
               <button type="button" onClick={() => setTab("posts")} className={`flex-1 py-3 text-center font-bold transition-colors ${tab === "posts" ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>Publications{posts.length ? ` (${posts.length}+)` : ""}</button>
-              <button type="button" onClick={() => setTab("accounts")} className={`flex-1 py-3 text-center font-bold transition-colors ${tab === "accounts" ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>Comptes{actors.length + tiktokCreators.length ? ` (${actors.length + tiktokCreators.length}+)` : ""}</button>
+              <button type="button" onClick={() => setTab("accounts")} className={`flex-1 py-3 text-center font-bold transition-colors ${tab === "accounts" ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>Comptes{actors.length ? ` (${actors.length + tiktokCreators.length}+)` : ""}</button>
             </div>
           )}
         </div>
@@ -262,34 +246,32 @@ function SearchContent() {
         {hasQuery && !searching && tab === "accounts" && (
           <div>
             <div className="divide-y divide-kelo-border">
-              {actors.length > 0 || tiktokCreators.length > 0 ? <>
-                {actors.map((actor: any) => (
-                <Link key={actor.did} href={`/profile/${actor.handle}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
-                  <Avatar src={actor.avatar} fallback={actor.handle?.[0]?.toUpperCase() || "U"} shape={actor.associated?.labeler === true || actor.did === "did:plc:ar7c4by46qjdydhdevvrndac" || moderationActorDids.has(actor.did) ? "square" : "circle"} />
-                  <div className="min-w-0 flex-grow">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <p className="max-w-full truncate text-sm font-bold text-kelo-text">{actor.displayName || actor.handle}</p>
-                      <AccountBadges actor={actor} identitySize="sm" certificationSize={16} gap="xs" />
-                    </div>
-                    <p className="truncate text-xs text-kelo-muted">@{actor.handle}</p>
-                    {actor.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-kelo-muted">{actor.description}</p>}
-                  </div>
-                </Link>
-                ))}
-                {tiktokCreators.map((creator: any) => (
-                  <Link key={`tiktok:${creator.handle}`} href={`/reels/creator/${encodeURIComponent(creator.handle)}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
-                    <Avatar src={creator.avatarUrl || undefined} fallback={creator.handle?.[0]?.toUpperCase() || "T"} />
+              {actors.length > 0 ? actors.map((actor: any) => (
+                actor.platform === "tiktok" ? (
+                  <Link key={actor.did} href={`/reels/creator/${encodeURIComponent(actor.handle)}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
+                    <Avatar src={actor.avatar || undefined} fallback={actor.handle?.[0]?.toUpperCase() || "T"} />
                     <div className="min-w-0 flex-grow">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <p className="max-w-full truncate text-sm font-bold text-kelo-text">{creator.displayName || creator.handle}</p>
-                        <span className="inline-flex items-center rounded-full bg-pink-100 px-2.5 py-1 text-[10px] font-bold text-pink-700 dark:bg-fuchsia-500/20 dark:text-fuchsia-300">Vidéo TikTok</span>
+                        <p className="max-w-full truncate text-sm font-bold text-kelo-text">{actor.displayName || actor.handle}</p>
+                        <span className="inline-flex items-center rounded-full bg-pink-100 px-2.5 py-1 text-[10px] font-bold text-pink-700 dark:bg-fuchsia-500/20 dark:text-fuchsia-300">TikTok</span>
                       </div>
-                      <p className="truncate text-xs text-kelo-muted">@{creator.handle}</p>
-                      {creator.bio && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-kelo-muted">{creator.bio}</p>}
+                      <p className="truncate text-xs text-kelo-muted">@{actor.handle}</p>
                     </div>
                   </Link>
-                ))}
-              </> : !actorError ? <p className="py-10 text-center text-sm text-kelo-muted">Aucun compte trouvé.</p> : null}
+                ) : (
+                  <Link key={actor.did} href={`/profile/${actor.handle}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
+                    <Avatar src={actor.avatar} fallback={actor.handle?.[0]?.toUpperCase() || "U"} shape={actor.associated?.labeler === true || actor.did === "did:plc:ar7c4by46qjdydhdevvrndac" || moderationActorDids.has(actor.did) ? "square" : "circle"} />
+                    <div className="min-w-0 flex-grow">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <p className="max-w-full truncate text-sm font-bold text-kelo-text">{actor.displayName || actor.handle}</p>
+                        <AccountBadges actor={actor} identitySize="sm" certificationSize={16} gap="xs" />
+                      </div>
+                      <p className="truncate text-xs text-kelo-muted">@{actor.handle}</p>
+                      {actor.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-kelo-muted">{actor.description}</p>}
+                    </div>
+                  </Link>
+                )
+              )) : !actorError ? <p className="py-10 text-center text-sm text-kelo-muted">Aucun compte trouvé.</p> : null}
             </div>
             {actorCursor && actors.length > 0 && <div className="p-4 text-center"><button type="button" onClick={loadMoreActors} disabled={loadingMore} className="rounded-full bg-kelo-gradient px-6 py-3 text-sm font-bold text-white disabled:opacity-50">{loadingMore ? "Chargement..." : "Charger plus de comptes"}</button></div>}
           </div>
