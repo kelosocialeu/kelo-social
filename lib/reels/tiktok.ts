@@ -250,10 +250,11 @@ export async function saveAuthorizedTikTokCreator(input: {
   scopes: string[];
 }) {
   const profileUrl = typeof input.profileUrl === "string" ? input.profileUrl : "";
-  const handleInput = input.username?.trim() || profileUrl.match(/tiktok\\.com\\/@([^/?]+)/i)?.[1] || "";
+  const existingRecords = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  const existingByOpenId = existingRecords.find((item) => item.value.openId === input.openId)?.value;
+  const handleInput = input.username?.trim() || profileUrl.match(/tiktok\.com\/@([^/?]+)/i)?.[1] || existingByOpenId?.handle || `tiktok-${createHash("sha256").update(input.openId).digest("hex").slice(0, 20)}`;
   const handle = normalizeTikTokCreatorHandle(handleInput);
-  const existing = (await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION))
-    .find((item) => item.value.handle.toLowerCase() === handle.toLowerCase())?.value;
+  const existing = existingByOpenId || existingRecords.find((item) => item.value.handle.toLowerCase() === handle.toLowerCase())?.value;
   const record: TikTokCreatorRecord = {
     handle: handle.toLowerCase(),
     profileUrl: profileUrl.startsWith("https://www.tiktok.com/@") ? profileUrl : `https://www.tiktok.com/@${handle}`,
