@@ -242,7 +242,7 @@ export async function searchAuthorizedTikTokCreators(query: string) {
     })
     .slice(0, 30)
     .map((creator) => ({
-      did: `tiktok:${creator.openId || creator.handle}`,
+      did: `tiktok:${creator.handle.toLowerCase()}`,
       handle: creator.handle,
       displayName: creator.displayName || creator.handle,
       avatar: creator.avatarUrl || null,
