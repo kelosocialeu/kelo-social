@@ -120,14 +120,18 @@ async function deleteRecord(collection: string, key: string) {
 }
 
 export async function listTikTokVideos() {
-  const [videos, blocks] = await Promise.all([
+  const [videos, creators, blocks] = await Promise.all([
     listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION),
+    listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
     listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
   ]);
   const blocked = new Set(blocks.map((item) => String(item.value.handle || "").toLowerCase()));
-  return videos.map((item) => item.value).filter((video) =>
-    video.status === "active" && !blocked.has((video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase())
-  );
+  const selected = new Set(creators.map((item) => String(item.value.handle || "").toLowerCase()));
+  return videos.map((item) => item.value).filter((video) => {
+    const handle = (video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase();
+    if (video.status !== "active" || blocked.has(handle)) return false;
+    return video.source === "community" || selected.has(handle);
+  });
 }
 
 export async function listTikTokAdminData() {
@@ -144,6 +148,10 @@ export async function addTikTokVideo(input: unknown, source: "curated" | "commun
   const handle = metadata.authorUrl.match(/@([^/?]+)/)?.[1]?.toLowerCase() || "";
   const blocked = (await listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION)).some((x) => String(x.value.handle).toLowerCase() === handle);
   if (blocked) throw new Error("Ce créateur est bloqué et ses vidéos ne peuvent pas apparaître dans les Réels.");
+  if (source === "curated") {
+    const selected = (await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION)).some((x) => String(x.value.handle).toLowerCase() === handle);
+    if (!selected) throw new Error("Ajoute d’abord ce créateur à la sélection Kelo avant d’ajouter sa vidéo.");
+  }
   const record: TikTokVideoRecord = { ...metadata, id: metadata.videoId, source, status: "active", createdAt: new Date().toISOString(), ...(addedBy ? { addedBy } : {}) };
   await putRecord(TIKTOK_VIDEO_COLLECTION, metadata.videoId, record as unknown as Record<string, unknown>);
   return record;
