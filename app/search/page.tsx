@@ -129,6 +129,7 @@ function SearchContent() {
   useEffect(() => {
     let cancelled = false;
     const candidates = actors
+      .filter((actor: any) => actor?.platform !== "tiktok")
       .map((actor: any) => actor?.did)
       .filter((did: string | undefined) => !!did && !checkedActorDids.has(did));
 
