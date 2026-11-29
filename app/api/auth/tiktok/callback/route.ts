@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { saveAuthorizedTikTokCreator } from "@/lib/reels/tiktok";
 import {
   encryptTikTokDemoSession,
   getTikTokConfig,
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 
 type TikTokProfile = {
   open_id: string;
+  username?: string;
   display_name?: string;
   avatar_url?: string;
   bio_description?: string;
@@ -29,8 +31,8 @@ type TikTokVideo = {
   share_url?: string;
 };
 
-function redirectToPage(request: NextRequest, query: string) {
-  return NextResponse.redirect(new URL(`/tiktok/connect${query}`, request.url));
+function redirectToPage(_request: NextRequest, query: string) {
+  return NextResponse.redirect(new URL(`/tiktok/connect${query}`, "https://kelosocial.eu"));
 }
 
 export async function GET(request: NextRequest) {
@@ -90,7 +92,7 @@ export async function GET(request: NextRequest) {
     if (grantedScopes.includes("user.info.profile")) {
       try {
         const extendedResponse = await fetch(
-          "https://open.tiktokapis.com/v2/user/info/?fields=bio_description,profile_deep_link,is_verified",
+          "https://open.tiktokapis.com/v2/user/info/?fields=username,bio_description,profile_deep_link,is_verified",
           { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", signal: AbortSignal.timeout(8000) },
         );
         const extendedPayload = await extendedResponse.json() as { data?: { user?: Partial<TikTokProfile> } };
@@ -124,6 +126,24 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         console.warn("[TikTok OAuth] Video list request failed", error);
       }
+    }
+
+    // Store the creator's explicit TikTok authorization in the Kelo PDS repository
+    // so Kelo Modération can display the authorized account after this browser session ends.
+    try {
+      await saveAuthorizedTikTokCreator({
+        username: profile.username,
+        profileUrl: profile.profile_deep_link,
+        displayName: profile.display_name,
+        avatarUrl: profile.avatar_url,
+        bio: profile.bio_description,
+        isVerified: profile.is_verified,
+        openId: profile.open_id,
+        scopes: grantedScopes,
+      });
+    } catch (error) {
+      console.error("[TikTok OAuth] Could not sync authorized creator to Kelo PDS", error);
+      return redirectToPage(request, "?error=moderation_sync");
     }
 
     const session = {
