@@ -30,6 +30,9 @@ export type TikTokCreatorRecord = {
   bio?: string | null;
   isVerified?: boolean | null;
   profileDataStatus?: "authorization_required" | "authorized" | "unavailable";
+  openId?: string;
+  authorizedAt?: string;
+  authorizationScopes?: string[];
   status: "selected" | "approved" | "blocked";
   createdAt: string;
   updatedAt?: string;
@@ -232,6 +235,42 @@ function normalizeTikTokCreatorHandle(input: unknown) {
   }
   if (!handle || !/^[A-Za-z0-9._-]{2,50}$/.test(handle)) throw new Error("Indique un @compte TikTok valide.");
   return handle;
+}
+
+
+/** Persist a creator who has explicitly authorized Kelo Social through TikTok Login Kit. */
+export async function saveAuthorizedTikTokCreator(input: {
+  username?: string;
+  profileUrl?: string | null;
+  displayName?: string;
+  avatarUrl?: string | null;
+  bio?: string;
+  isVerified?: boolean | null;
+  openId: string;
+  scopes: string[];
+}) {
+  const profileUrl = typeof input.profileUrl === "string" ? input.profileUrl : "";
+  const handleInput = input.username?.trim() || profileUrl.match(/tiktok\\.com\\/@([^/?]+)/i)?.[1] || "";
+  const handle = normalizeTikTokCreatorHandle(handleInput);
+  const existing = (await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION))
+    .find((item) => item.value.handle.toLowerCase() === handle.toLowerCase())?.value;
+  const record: TikTokCreatorRecord = {
+    handle: handle.toLowerCase(),
+    profileUrl: profileUrl.startsWith("https://www.tiktok.com/@") ? profileUrl : `https://www.tiktok.com/@${handle}`,
+    displayName: String(input.displayName || handle).slice(0, 120),
+    avatarUrl: typeof input.avatarUrl === "string" && input.avatarUrl.startsWith("https://") ? input.avatarUrl : null,
+    bio: String(input.bio || "").slice(0, 300),
+    isVerified: typeof input.isVerified === "boolean" ? input.isVerified : null,
+    profileDataStatus: "authorized",
+    openId: String(input.openId).slice(0, 160),
+    authorizedAt: new Date().toISOString(),
+    authorizationScopes: input.scopes.filter((scope) => typeof scope === "string").slice(0, 20),
+    status: "selected",
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(record.handle), record as unknown as Record<string, unknown>);
+  return record;
 }
 
 export async function upsertTikTokCreator(input: unknown, status: "selected" | "approved") {
