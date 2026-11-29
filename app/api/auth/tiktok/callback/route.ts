@@ -67,8 +67,7 @@ export async function GET(request: NextRequest) {
       access_token?: string;
       scope?: string;
       error?: string;
-      error_description?: string;
-      data?: { access_token?: string; scope?: string; open_id?: string; error?: string; error_description?: string };
+      data?: { access_token?: string; scope?: string; open_id?: string; error?: string };
     };
     const accessToken = tokenPayload.data?.access_token || tokenPayload.access_token;
     if (!tokenResponse.ok || !accessToken) {
@@ -76,19 +75,32 @@ export async function GET(request: NextRequest) {
       return redirectToPage(request, "?error=token_exchange");
     }
 
+    const grantedScopes = (tokenPayload.data?.scope || tokenPayload.scope || "").split(",").filter(Boolean);
     const profileResponse = await fetch(
-      "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url,bio_description,profile_deep_link,is_verified",
+      "https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url",
       { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", signal: AbortSignal.timeout(10000) },
     );
     const profilePayload = await profileResponse.json() as { data?: { user?: TikTokProfile }; error?: { code?: string } };
     const profile = profilePayload.data?.user;
     if (!profileResponse.ok || !profile?.open_id) {
-      console.error("[TikTok OAuth] User info failed", profilePayload.error?.code || profileResponse.status);
+      console.error("[TikTok OAuth] Basic user info failed", profilePayload.error?.code || profileResponse.status);
       return redirectToPage(request, "?error=profile_unavailable");
     }
 
+    if (grantedScopes.includes("user.info.profile")) {
+      try {
+        const extendedResponse = await fetch(
+          "https://open.tiktokapis.com/v2/user/info/?fields=bio_description,profile_deep_link,is_verified",
+          { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store", signal: AbortSignal.timeout(8000) },
+        );
+        const extendedPayload = await extendedResponse.json() as { data?: { user?: Partial<TikTokProfile> } };
+        if (extendedResponse.ok && extendedPayload.data?.user) Object.assign(profile, extendedPayload.data.user);
+      } catch (error) {
+        console.warn("[TikTok OAuth] Extended profile fields unavailable", error);
+      }
+    }
+
     let videos: TikTokVideo[] = [];
-    const grantedScopes = (tokenPayload.data?.scope || tokenPayload.scope || "").split(",").filter(Boolean);
     if (grantedScopes.includes("video.list")) {
       try {
         const videoResponse = await fetch(
