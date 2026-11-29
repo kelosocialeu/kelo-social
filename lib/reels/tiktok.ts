@@ -134,11 +134,11 @@ export async function listTikTokVideos() {
     listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
   ]);
   const blocked = new Set(blocks.map((item) => String(item.value.handle || "").toLowerCase()));
-  const selected = new Set(creators.map((item) => String(item.value.handle || "").toLowerCase()));
+  const selected = new Set(creators.filter((item) => item.value.status === "selected").map((item) => String(item.value.handle || "").toLowerCase()));
   return videos.map((item) => item.value).filter((video) => {
     const handle = (video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase();
     if (video.status !== "active" || blocked.has(handle)) return false;
-    return video.source === "community" || selected.has(handle);
+    return video.source === "curated" && selected.has(handle);
   }).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
@@ -152,6 +152,7 @@ export async function listTikTokAdminData() {
 }
 
 export async function addTikTokVideo(input: unknown, source: "curated" | "community", addedBy?: string) {
+  if (source !== "curated") throw new Error("Les vidéos TikTok doivent être sélectionnées par Kelo Modération.");
   const metadata = await fetchTikTokOEmbed(input);
   const handle = metadata.authorUrl.match(/@([^/?]+)/)?.[1]?.toLowerCase() || "";
   const blocked = (await listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION)).some((x) => String(x.value.handle).toLowerCase() === handle);
