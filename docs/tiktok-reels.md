@@ -56,6 +56,10 @@ Ne jamais préfixer le secret par `NEXT_PUBLIC_`.
 - L’API de demande utilise exclusivement la session TikTok chiffrée et httpOnly. Elle ne crée pas de session AT Protocol et ne donne aucun droit d’écriture dans Kelo Social.
 
 
+## Identités et certifications
+
+Les comptes connectés avec TikTok apparaissent dans la même recherche d’administration que les comptes AT Protocol. Ils sont identifiés comme comptes TikTok externes et ne peuvent pas recevoir de certification Kelo Social ni devenir certificateurs de confiance : ces statuts sont réservés aux identités AT Protocol disposant d’un DID. La connexion TikTok ne crée jamais de DID ni de session AT Protocol.
+
 ## Limites fonctionnelles connues
 
 1. oEmbed fournit les métadonnées d'une URL vidéo, pas une liste des vidéos récentes d'un créateur. Dans cette version, la sélection d'un compte et l'ajout de chaque vidéo sont deux opérations distinctes.
