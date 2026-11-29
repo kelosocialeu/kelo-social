@@ -16,18 +16,9 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const identity = await verifySession(body.session);
-    const now = Date.now();
-    const windowState = submissionWindows.get(identity.did);
-    if (!windowState || now - windowState.startedAt > 10 * 60 * 1000) submissionWindows.set(identity.did, { startedAt: now, count: 1 });
-    else if (windowState.count >= 8) return NextResponse.json({ error: "Vous avez atteint la limite temporaire de liens TikTok. Réessayez dans quelques minutes." }, { status: 429 });
-    else windowState.count += 1;
-    const video = await addTikTokVideo(body.url, "community");
-    return NextResponse.json({ video }, { status: 201 });
-  } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Impossible d’ajouter cette vidéo." }, { status: 400 });
-  }
+export async function POST() {
+  return NextResponse.json(
+    { error: "Les vidéos TikTok sont ajoutées exclusivement par Kelo Modération." },
+    { status: 403, headers: { "Cache-Control": "no-store" } }
+  );
 }
