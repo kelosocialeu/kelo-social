@@ -34,6 +34,8 @@ export async function GET(request: NextRequest) {
         profileUrl: creator.profileUrl,
         avatarUrl: creator.avatarUrl || null,
         bio: creator.bio || null,
+        isVerified: typeof creator.isVerified === "boolean" ? creator.isVerified : null,
+        profileDataStatus: creator.profileDataStatus || "authorization_required",
       }));
 
     return NextResponse.json({ items }, {
