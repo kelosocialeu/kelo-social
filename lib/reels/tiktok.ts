@@ -252,6 +252,19 @@ export async function searchAuthorizedTikTokCreators(query: string) {
     }));
 }
 
+export async function getSelectedTikTokCreatorForCertification(input: string) {
+  const handle = input.trim().replace(/^@/, "").toLowerCase();
+  if (!handle) return null;
+  const [creators, blocks] = await Promise.all([
+    listPublicCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
+    listPublicCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
+  ]);
+  if (blocks.some((item) => String(item.value.handle || "").toLowerCase() === handle)) return null;
+  return creators.find((item) =>
+    item.value.status === "selected" && item.value.handle.toLowerCase() === handle
+  )?.value || null;
+}
+
 export async function isAuthorizedTikTokCreatorHandle(input: string) {
   const handle = input.trim().replace(/^@/, "").toLowerCase();
   if (!handle) return false;
