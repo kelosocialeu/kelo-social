@@ -10,6 +10,8 @@ import AccountBadges from "@/components/ui/AccountBadges";
 import InfiniteScrollSentinel from "@/components/feed/InfiniteScrollSentinel";
 import ReelTapGestureLayer from "@/components/reels/ReelTapGestureLayer";
 import ReelsCommentsSheet from "@/components/reels/ReelsCommentsSheet";
+import TikTokReel from "@/components/reels/TikTokReel";
+import TikTokSubmit from "@/components/reels/TikTokSubmit";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { useInfiniteFeed } from "@/hooks/useInfiniteFeed";
 import { getDiscoverFeed, getFollowingFeed } from "@/lib/atproto/feed";
@@ -655,6 +657,21 @@ function ActionButton({
   );
 }
 
+function mixTikTokReels(atVideos: any[], tiktokVideos: any[]) {
+  const result: any[] = [];
+  let tikTokIndex = 0;
+  atVideos.forEach((video, index) => {
+    result.push(video);
+    if ((index + 1) % 3 === 0 && tikTokIndex < tiktokVideos.length) {
+      result.push({ ...tiktokVideos[tikTokIndex++], source: "tiktok" });
+    }
+  });
+  while (tikTokIndex < tiktokVideos.length) {
+    result.push({ ...tiktokVideos[tikTokIndex++], source: "tiktok" });
+  }
+  return result;
+}
+
 function ReelFeed({ mode }: { mode: ReelMode }) {
   const fetchPage = useCallback(
     async (cursor?: string) => {
@@ -686,6 +703,19 @@ function ReelFeed({ mode }: { mode: ReelMode }) {
     }
   );
 
+  const [tiktokVideos, setTiktokVideos] = useState<any[]>([]);
+  useEffect(() => {
+    if (mode !== "foryou") return;
+    let active = true;
+    fetch("/api/reels/tiktok", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("TikTok indisponible")))
+      .then((data) => { if (active) setTiktokVideos(Array.isArray(data.videos) ? data.videos : []); })
+      .catch(() => { if (active) setTiktokVideos([]); });
+    return () => { active = false; };
+  }, [mode]);
+
+  const mixedItems = mode === "foryou" ? mixTikTokReels(items, tiktokVideos) : items;
+
   const patch = (uri: string, patchValue: Record<string, unknown>) =>
     setItems((current) =>
       current.map((post: any) => (post.uri === uri ? { ...post, ...patchValue } : post))
@@ -707,7 +737,7 @@ function ReelFeed({ mode }: { mode: ReelMode }) {
     );
   }
 
-  if (!items.length) {
+  if (!items.length && !tiktokVideos.length) {
     return (
       <div className="flex h-[100dvh] flex-col items-center justify-center gap-3 px-6 text-center text-white">
         <p className="text-lg font-extrabold">
