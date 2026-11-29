@@ -62,6 +62,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
       if (!data || data["x-tiktok-player"] !== true) return;
       if (data.type === "onPlayerReady") setPlayerReady(true);
       if (data.type === "onStateChange") setPlaying(data.value === 1);
+      if (data.type === "onMute" && typeof data.value === "boolean") setMuted(data.value);
       if (data.type === "onPlayerError" || data.type === "onError") setFailed(true);
     };
     window.addEventListener("message", onMessage);
