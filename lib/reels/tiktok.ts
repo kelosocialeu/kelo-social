@@ -157,14 +157,12 @@ export async function listTikTokVideos() {
 export async function getTikTokCreatorProfile(input: unknown) {
   if (typeof input !== "string" || !/^[A-Za-z0-9._-]{2,50}$/.test(input.replace(/^@/, ""))) return null;
   const handle = input.replace(/^@/, "").toLowerCase();
-  const [creators, videos, blocks, certifications] = await Promise.all([
+  const [creators, videos, blocks] = await Promise.all([
     listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
     listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION),
     listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
-    listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION),
   ]);
   const creator = creators.find((item) => item.value.handle.toLowerCase() === handle)?.value;
-  const certification = certifications.find((item) => item.value.handle.toLowerCase() === handle)?.value || null;
   const blocked = blocks.some((item) => item.value.handle.toLowerCase() === handle);
   if (!creator || creator.status !== "selected" || blocked) return null;
   const selectedVideos = videos
@@ -181,11 +179,44 @@ export async function getTikTokCreatorProfile(input: unknown) {
       bio: creator.bio || null,
       isVerified: typeof creator.isVerified === "boolean" ? creator.isVerified : null,
       profileDataStatus: creator.profileDataStatus || "authorization_required",
-      keloCertificationStatus: certification?.status || null,
       platform: "TikTok" as const,
     },
     videos: selectedVideos,
   };
+}
+
+/** Search TikTok identities explicitly connected through Login Kit. They are not AT Protocol accounts. */
+export async function searchAuthorizedTikTokCreators(query: string) {
+  const normalized = query.trim().replace(/^@/, "").toLowerCase();
+  if (normalized.length < 2) return [];
+  const records = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  return records
+    .map((item) => item.value)
+    .filter((creator) => Boolean(creator.openId) &&
+      (creator.handle.toLowerCase().includes(normalized) ||
+       (creator.displayName || "").toLowerCase().includes(normalized)))
+    .sort((a, b) => {
+      const aHandle = a.handle.toLowerCase();
+      const bHandle = b.handle.toLowerCase();
+      const score = (handle: string) => handle === normalized ? 0 : handle.startsWith(normalized) ? 1 : 2;
+      return score(aHandle) - score(bHandle);
+    })
+    .slice(0, 20)
+    .map((creator) => ({
+      did: `tiktok:${creator.openId}`,
+      handle: creator.handle,
+      displayName: creator.displayName || creator.handle,
+      avatar: creator.avatarUrl || null,
+      platform: "tiktok" as const,
+      profileUrl: creator.profileUrl,
+    }));
+}
+
+export async function isAuthorizedTikTokCreatorHandle(input: string) {
+  const handle = input.trim().replace(/^@/, "").toLowerCase();
+  if (!handle) return false;
+  const records = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  return records.some((item) => Boolean(item.value.openId) && item.value.handle.toLowerCase() === handle);
 }
 
 export async function listTikTokAdminData() {
@@ -419,79 +450,3 @@ export async function checkTikTokVideoAvailability(videoId: string) {
   }
 }
 
-
-export const TIKTOK_CERTIFICATION_COLLECTION = "eu.kelosocial.reels.tiktokcertification";
-
-export type TikTokCertificationRequest = {
-  openId: string;
-  handle: string;
-  displayName: string;
-  profileUrl: string | null;
-  avatarUrl: string | null;
-  bio: string;
-  tiktokVerified: boolean | null;
-  status: "pending" | "approved" | "rejected";
-  requestedAt: string;
-  reviewedAt?: string;
-  reviewedBy?: string;
-};
-
-/** A TikTok OAuth identity can request a Kelo badge without being given an AT Protocol session. */
-export async function requestTikTokCertification(input: {
-  openId: string;
-  username?: string;
-  displayName?: string;
-  profileUrl?: string | null;
-  avatarUrl?: string | null;
-  bio?: string;
-  isVerified?: boolean | null;
-}) {
-  if (!input.openId || input.openId.length > 160) throw new Error("Identité TikTok invalide.");
-  const fallbackHandle = `tiktok-${createHash("sha256").update(input.openId).digest("hex").slice(0, 20)}`;
-  const handle = normalizeTikTokCreatorHandle(input.username || input.profileUrl || fallbackHandle);
-  const records = await listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION);
-  const existing = records.find((item) => item.value.openId === input.openId)?.value;
-  if (existing?.status === "pending") return existing;
-  if (existing?.status === "approved") throw new Error("Ce compte TikTok est déjà certifié par Kelo Social.");
-  const record: TikTokCertificationRequest = {
-    openId: input.openId,
-    handle,
-    displayName: String(input.displayName || handle).slice(0, 120),
-    profileUrl: typeof input.profileUrl === "string" && input.profileUrl.startsWith("https://www.tiktok.com/") ? input.profileUrl : null,
-    avatarUrl: typeof input.avatarUrl === "string" && input.avatarUrl.startsWith("https://") ? input.avatarUrl : null,
-    bio: String(input.bio || "").slice(0, 300),
-    tiktokVerified: typeof input.isVerified === "boolean" ? input.isVerified : null,
-    status: "pending",
-    requestedAt: new Date().toISOString(),
-  };
-  const key = createHash("sha256").update(input.openId).digest("hex").slice(0, 32);
-  await putRecord(TIKTOK_CERTIFICATION_COLLECTION, key, record as unknown as Record<string, unknown>);
-  return record;
-}
-
-export async function getTikTokCertificationRequest(openId: string) {
-  const records = await listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION);
-  return records.find((item) => item.value.openId === openId)?.value || null;
-}
-
-export async function listTikTokCertificationRequests() {
-  const records = await listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION);
-  return records.map((item) => ({ ...item.value, rkey: item.uri.split("/").pop() }))
-    .sort((a, b) => Date.parse(b.requestedAt) - Date.parse(a.requestedAt));
-}
-
-export async function reviewTikTokCertificationRequest(openId: string, status: "approved" | "rejected", reviewer: string) {
-  const records = await listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION);
-  const item = records.find((entry) => entry.value.openId === openId);
-  if (!item) throw new Error("Demande de certification introuvable.");
-  const updated: TikTokCertificationRequest = {
-    ...item.value,
-    status,
-    reviewedAt: new Date().toISOString(),
-    reviewedBy: reviewer.slice(0, 253),
-  };
-  const key = item.uri.split("/").pop();
-  if (!key) throw new Error("Clé de demande invalide.");
-  await putRecord(TIKTOK_CERTIFICATION_COLLECTION, key, updated as unknown as Record<string, unknown>);
-  return updated;
-}
