@@ -2,9 +2,9 @@ import "server-only";
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
-export const TIKTOK_REDIRECT_URI =
-  process.env.TIKTOK_REDIRECT_URI?.trim() ||
-  "https://kelosocial.eu/api/auth/tiktok/callback";
+// OAuth Web Login Kit must always return to the production HTTPS callback.
+// Never let a stale Render value (for example localhost) redirect real users off-site.
+export const TIKTOK_REDIRECT_URI = "https://kelosocial.eu/api/auth/tiktok/callback";
 export const TIKTOK_SESSION_COOKIE = "kelo_tiktok_demo";
 export const TIKTOK_STATE_COOKIE = "kelo_tiktok_oauth_state";
 
