@@ -46,6 +46,7 @@ export default function BatchCertificationManager({
   useEffect(() => {
     const clean = normalizeHandle(query);
     setMessage("");
+    setError("");
 
     if (clean.length < 2) {
       setResults([]);
@@ -67,9 +68,15 @@ export default function BatchCertificationManager({
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Recherche des comptes impossible.");
-        if (!cancelled) setResults(Array.isArray(data.actors) ? data.actors : []);
-      } catch {
-        if (!cancelled) setResults([]);
+        if (!cancelled) {
+          setResults(Array.isArray(data.actors) ? data.actors : []);
+          setError(Array.isArray(data.warnings) ? data.warnings.join(" ") : "");
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          setResults([]);
+          setError(requestError instanceof Error ? requestError.message : "Recherche des comptes impossible.");
+        }
       } finally {
         if (!cancelled) setSearching(false);
       }
@@ -218,7 +225,7 @@ export default function BatchCertificationManager({
             </h2>
           </div>
           <p className="mt-1 max-w-2xl text-sm text-kelo-muted">
-            Recherchez des comptes AT Protocol, sélectionnez-les puis appliquez une certification ou le logo de compte robot à toute la sélection.
+            Recherchez des comptes AT Protocol ou des créateurs TikTok sélectionnés, puis appliquez une certification ou le logo de compte robot aux comptes compatibles.
           </p>
         </div>
         <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-kelo-muted">
