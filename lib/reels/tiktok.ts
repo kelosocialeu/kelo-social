@@ -157,12 +157,14 @@ export async function listTikTokVideos() {
 export async function getTikTokCreatorProfile(input: unknown) {
   if (typeof input !== "string" || !/^[A-Za-z0-9._-]{2,50}$/.test(input.replace(/^@/, ""))) return null;
   const handle = input.replace(/^@/, "").toLowerCase();
-  const [creators, videos, blocks] = await Promise.all([
+  const [creators, videos, blocks, certifications] = await Promise.all([
     listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
     listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION),
     listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
+    listCollection<TikTokCertificationRequest>(TIKTOK_CERTIFICATION_COLLECTION),
   ]);
   const creator = creators.find((item) => item.value.handle.toLowerCase() === handle)?.value;
+  const certification = certifications.find((item) => item.value.handle.toLowerCase() === handle)?.value || null;
   const blocked = blocks.some((item) => item.value.handle.toLowerCase() === handle);
   if (!creator || creator.status !== "selected" || blocked) return null;
   const selectedVideos = videos
@@ -179,6 +181,7 @@ export async function getTikTokCreatorProfile(input: unknown) {
       bio: creator.bio || null,
       isVerified: typeof creator.isVerified === "boolean" ? creator.isVerified : null,
       profileDataStatus: creator.profileDataStatus || "authorization_required",
+      keloCertificationStatus: certification?.status || null,
       platform: "TikTok" as const,
     },
     videos: selectedVideos,
