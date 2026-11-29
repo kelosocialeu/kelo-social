@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
-import { addTikTokVideo, listTikTokAdminData, removeTikTokCreator, removeTikTokVideo, setTikTokCreatorBlock, upsertTikTokCreator } from "@/lib/reels/tiktok";
+import { addTikTokVideo, listTikTokAdminData, removeTikTokCreator, removeTikTokVideo, setTikTokCreatorBlock, upsertTikTokCreator, upsertTikTokCreators } from "@/lib/reels/tiktok";
 
 export const runtime = "nodejs";
 
@@ -27,6 +27,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     if (body.action === "creator") return NextResponse.json({ creator: await upsertTikTokCreator(body.handle, "selected") }, { status: 201 });
+    if (body.action === "creators") return NextResponse.json(await upsertTikTokCreators(body.handles, "selected"), { status: 201 });
     if (body.action === "video") return NextResponse.json({ video: await addTikTokVideo(body.url, "curated", "mod.kelosocial.eu") }, { status: 201 });
     if (body.action === "block") return NextResponse.json(await setTikTokCreatorBlock(body.handle, true), { status: 201 });
     throw new Error("Action TikTok inconnue.");
