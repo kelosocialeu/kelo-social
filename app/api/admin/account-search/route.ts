@@ -199,7 +199,22 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ actors: [...actors, ...tiktokActors] }, { headers: { "Cache-Control": "no-store" } });
+    const normalizedQuery = query.toLowerCase();
+    const combinedActors = [...actors, ...tiktokActors].sort((a, b) => {
+      const score = (actor: { handle: string; displayName: string }) => {
+        const handle = actor.handle.toLowerCase();
+        const name = actor.displayName.toLowerCase();
+        if (handle === normalizedQuery) return 0;
+        if (handle.startsWith(normalizedQuery)) return 1;
+        if (name.startsWith(normalizedQuery)) return 2;
+        if (handle.includes(normalizedQuery)) return 3;
+        if (name.includes(normalizedQuery)) return 4;
+        return 5;
+      };
+      return score(a) - score(b);
+    }).slice(0, 35);
+
+    return NextResponse.json({ actors: combinedActors }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin/account-search]", error);
     const status = sessionErrorStatus(error);
