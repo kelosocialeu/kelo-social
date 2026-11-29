@@ -28,6 +28,8 @@ export type TikTokCreatorRecord = {
   displayName: string;
   avatarUrl?: string | null;
   bio?: string | null;
+  isVerified?: boolean | null;
+  profileDataStatus?: "authorization_required" | "authorized" | "unavailable";
   status: "selected" | "approved" | "blocked";
   createdAt: string;
   updatedAt?: string;
@@ -172,6 +174,8 @@ export async function getTikTokCreatorProfile(input: unknown) {
       profileUrl: creator.profileUrl,
       avatarUrl: creator.avatarUrl || null,
       bio: creator.bio || null,
+      isVerified: typeof creator.isVerified === "boolean" ? creator.isVerified : null,
+      profileDataStatus: creator.profileDataStatus || "authorization_required",
       platform: "TikTok" as const,
     },
     videos: selectedVideos,
@@ -217,7 +221,7 @@ export async function addTikTokVideo(input: unknown, source: "curated" | "commun
   return record;
 }
 
-export async function upsertTikTokCreator(input: unknown, status: "selected" | "approved") {
+function normalizeTikTokCreatorHandle(input: unknown) {
   if (typeof input !== "string" || input.length > 300) throw new Error("Compte TikTok invalide.");
   const raw = input.trim();
   let handle = raw.replace(/^@/, "");
@@ -226,14 +230,74 @@ export async function upsertTikTokCreator(input: unknown, status: "selected" | "
     if (!["www.tiktok.com", "m.tiktok.com", "tiktok.com"].includes(profile.hostname.toLowerCase()) || profile.protocol !== "https:" || profile.username || profile.password || profile.port) throw new Error("Utilise un profil TikTok officiel.");
     handle = profile.pathname.split("/").filter(Boolean)[0]?.replace(/^@/, "") || "";
   }
-  if (!handle || !/^[A-Za-z0-9._-]{2,50}$/.test(handle)) throw new Error("Indiquez un @compte TikTok valide.");
+  if (!handle || !/^[A-Za-z0-9._-]{2,50}$/.test(handle)) throw new Error("Indique un @compte TikTok valide.");
+  return handle;
+}
+
+export async function upsertTikTokCreator(input: unknown, status: "selected" | "approved") {
+  const handle = normalizeTikTokCreatorHandle(input);
   const profileUrl = `https://www.tiktok.com/@${handle}`;
-  // TikTok oEmbed ne fournit pas de fiche profil fiable : la sélection éditoriale
-  // repose sur le handle validé. Chaque vidéo sera ensuite vérifiée individuellement
-  // par oEmbed avant son ajout à la sélection.
-  const record: TikTokCreatorRecord = { handle: handle.toLowerCase(), profileUrl, displayName: handle, avatarUrl: null, bio: null, status, createdAt: new Date().toISOString() };
+  // TikTok ne permet pas de consulter les données de profil d'un compte tiers
+  // sans autorisation de ce créateur via Login Kit / Display API.
+  const record: TikTokCreatorRecord = {
+    handle: handle.toLowerCase(),
+    profileUrl,
+    displayName: handle,
+    avatarUrl: null,
+    bio: null,
+    isVerified: null,
+    profileDataStatus: "authorization_required",
+    status,
+    createdAt: new Date().toISOString(),
+  };
   await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(record.handle), record as unknown as Record<string, unknown>);
   return record;
+}
+
+export async function upsertTikTokCreators(inputs: unknown[], status: "selected" | "approved") {
+  if (!Array.isArray(inputs) || inputs.length === 0 || inputs.length > 50) {
+    throw new Error("Ajoute entre 1 et 50 comptes à la fois.");
+  }
+  const normalized: string[] = [];
+  const invalid: Array<{ input: string; error: string }> = [];
+  for (const input of inputs) {
+    try {
+      const handle = normalizeTikTokCreatorHandle(input);
+      if (!normalized.includes(handle.toLowerCase())) normalized.push(handle.toLowerCase());
+    } catch (error) {
+      invalid.push({ input: String(input).slice(0, 300), error: error instanceof Error ? error.message : "Compte invalide." });
+    }
+  }
+  const agent = await getAdminAgent();
+  const repo = await agent.api.com.atproto.repo.describeRepo({ repo: adminRepoDid() });
+  const added: TikTokCreatorRecord[] = [];
+  const failed: Array<{ handle: string; error: string }> = [...invalid.map((item) => ({ handle: item.input, error: item.error }))];
+  for (const handle of normalized) {
+    const record: TikTokCreatorRecord = {
+      handle,
+      profileUrl: `https://www.tiktok.com/@${handle}`,
+      displayName: handle,
+      avatarUrl: null,
+      bio: null,
+      isVerified: null,
+      profileDataStatus: "authorization_required",
+      status,
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await agent.api.com.atproto.repo.putRecord({
+        repo: repo.data.did,
+        collection: TIKTOK_CREATOR_COLLECTION,
+        rkey: rkey(handle),
+        record: { $type: TIKTOK_CREATOR_COLLECTION, ...record },
+        validate: false,
+      });
+      added.push(record);
+    } catch (error) {
+      failed.push({ handle, error: error instanceof Error ? error.message : "Écriture impossible." });
+    }
+  }
+  return { added, failed, total: normalized.length, duplicatesRemoved: inputs.length - normalized.length - invalid.length };
 }
 
 export async function setTikTokCreatorBlock(input: unknown, blocked: boolean) {
