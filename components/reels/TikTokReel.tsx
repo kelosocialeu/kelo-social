@@ -20,6 +20,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
   const [loaded, setLoaded] = useState(false);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const send = (type: "play" | "pause" | "mute" | "unMute") => {
@@ -42,20 +43,21 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
   }, []);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || !playerReady) return;
     if (visible) {
-      send("play");
       send(muted ? "mute" : "unMute");
+      send("play");
     } else {
       send("pause");
     }
-  }, [visible, loaded, muted]);
+  }, [visible, loaded, muted, playerReady]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== "https://www.tiktok.com" || event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data;
       if (!data || data["x-tiktok-player"] !== true) return;
+      if (data.type === "onPlayerReady") setPlayerReady(true);
       if (data.type === "onStateChange") setPlaying(data.value === 1);
       if (data.type === "onPlayerError" || data.type === "onError") setFailed(true);
     };
@@ -63,7 +65,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  const playerUrl = `https://www.tiktok.com/player/v1/${encodeURIComponent(video.videoId)}?autoplay=1&muted=1&controls=1&description=1&music_info=1&rel=0`;
+  const playerUrl = `https://www.tiktok.com/player/v1/${encodeURIComponent(video.videoId)}?autoplay=0&controls=1&description=1&music_info=1&rel=0`;
 
   return (
     <section ref={sectionRef} className="relative h-[100dvh] w-full snap-start overflow-hidden bg-black text-white">
@@ -75,7 +77,7 @@ export default function TikTokReel({ video }: { video: TikTokVideo }) {
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
           loading="lazy"
-          onLoad={() => { setMuted(true); if (visible) send("play"); }}
+          onLoad={() => { setMuted(true); }}
           className="absolute inset-0 h-full w-full border-0 bg-black"
           style={{ colorScheme: "dark" }}
         />
