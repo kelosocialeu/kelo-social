@@ -224,7 +224,7 @@ function SearchContent() {
           {hasQuery && (
             <div className="flex w-full border-t border-kelo-border text-sm">
               <button type="button" onClick={() => setTab("posts")} className={`flex-1 py-3 text-center font-bold transition-colors ${tab === "posts" ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>Publications{posts.length ? ` (${posts.length}+)` : ""}</button>
-              <button type="button" onClick={() => setTab("accounts")} className={`flex-1 py-3 text-center font-bold transition-colors ${tab === "accounts" ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>Comptes{actors.length ? ` (${actors.length + tiktokCreators.length}+)` : ""}</button>
+              <button type="button" onClick={() => setTab("accounts")} className={`flex-1 py-3 text-center font-bold transition-colors ${tab === "accounts" ? "border-b-4 border-kelo-primary text-kelo-text" : "text-kelo-muted hover:bg-kelo-background"}`}>Comptes{actors.length ? ` (${actors.length}+)` : ""}</button>
             </div>
           )}
         </div>
