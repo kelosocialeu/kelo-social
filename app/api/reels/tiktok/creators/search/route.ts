@@ -3,12 +3,22 @@ import { listTikTokAdminData } from "@/lib/reels/tiktok";
 
 export const dynamic = "force-dynamic";
 
+let cachedData: Awaited<ReturnType<typeof listTikTokAdminData>> | null = null;
+let cacheExpiresAt = 0;
+
+async function getCachedTikTokCreators() {
+  if (cachedData && Date.now() < cacheExpiresAt) return cachedData;
+  cachedData = await listTikTokAdminData();
+  cacheExpiresAt = Date.now() + 15_000;
+  return cachedData;
+}
+
 export async function GET(request: NextRequest) {
   const query = (request.nextUrl.searchParams.get("q") || "").trim().replace(/^@+/, "").toLowerCase();
   if (query.length < 2) return NextResponse.json({ items: [] });
 
   try {
-    const { creators, blocks } = await listTikTokAdminData();
+    const { creators, blocks } = await getCachedTikTokCreators();
     const blocked = new Set(blocks.map((item: any) => String(item.handle || "").toLowerCase()));
     const items = creators
       .filter((creator: any) => {
