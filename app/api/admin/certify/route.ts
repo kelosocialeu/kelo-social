@@ -4,6 +4,7 @@ import { AtpAgent } from "@atproto/api";
 import { CERTIFICATION_SUPPRESSION_COLLECTION } from "@/lib/atproto/certification-suppressions";
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
 import { isAdminDid, verifySession, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
+import { isAuthorizedTikTokCreatorHandle } from "@/lib/reels/tiktok";
 
 const CERTIFICATION_COLLECTION = "eu.kelosocial.certification";
 
@@ -198,6 +199,10 @@ export async function POST(request: Request) {
 
     const targetHandle = normalizeHandle(rawTargetHandle);
     if (targetHandle.length > 253 || !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(targetHandle)) return NextResponse.json({ error: "Handle cible invalide." }, { status: 400 });
+
+    if (await isAuthorizedTikTokCreatorHandle(targetHandle)) {
+      return NextResponse.json({ error: "Cette action n’est pas possible : ce compte est connecté à TikTok et ne possède pas de compte AT Protocol certifiable." }, { status: 400 });
+    }
 
     let subjectDid = normalizeDid(rawTargetDid);
     if (!subjectDid || !isValidDid(subjectDid)) {
