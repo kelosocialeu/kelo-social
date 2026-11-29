@@ -24,6 +24,27 @@ export interface ProfileUpdateInput {
   banner?: File | null;
 }
 
+function isRecordNotFound(error: any): boolean {
+  const status = Number(
+    error?.status ??
+    error?.response?.status ??
+    error?.response?.statusCode ??
+    0
+  );
+
+  const code = [
+    error?.error,
+    error?.code,
+    error?.response?.data?.error,
+    error?.data?.error,
+    error?.message,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return status === 404 || /RecordNotFound/i.test(code);
+}
+
 function countCharacters(value: string): number {
   return Array.from(value).length;
 }
@@ -149,10 +170,12 @@ export async function updateOwnProfile(input: ProfileUpdateInput) {
     });
     existingRecord = response.data.value || {};
   } catch (error: any) {
-    const status = error?.status || error?.response?.status;
-    if (status !== 404) {
+    if (!isRecordNotFound(error)) {
       throw error;
     }
+
+    // Record absent: the following putRecord creates it at rkey "self".
+    existingRecord = {};
   }
 
   const [avatar, banner] = await Promise.all([
