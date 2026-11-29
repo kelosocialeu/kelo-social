@@ -14,7 +14,6 @@ type CreatorProfile = {
     bio: string | null;
     isVerified?: boolean | null;
     profileDataStatus?: string;
-    keloCertificationStatus?: "pending" | "approved" | "rejected" | null;
     platform: "TikTok";
   };
   videos: Array<{
@@ -91,7 +90,6 @@ export default function TikTokCreatorProfilePage() {
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <h1 className="break-words text-2xl font-black sm:text-3xl">{creator.displayName}</h1>
               {creator.isVerified === true ? <span className="rounded-full bg-sky-400/15 px-2.5 py-1 text-[10px] font-bold text-sky-300">✓ Certifié TikTok</span> : creator.isVerified === false ? <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/65">Non certifié TikTok</span> : <span className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-200">Certification TikTok non vérifiée</span>}
-              {creator.keloCertificationStatus === "approved" ? <span className="rounded-full bg-gradient-to-r from-[#2563ff] to-[#8b5cff] px-2.5 py-1 text-[10px] font-bold text-white">✓ Certifié Kelo Social</span> : creator.keloCertificationStatus === "pending" ? <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-200">Demande Kelo en cours</span> : null}
             </div>
             <p className="mt-1 text-sm text-white/60">@{creator.handle}</p>
             <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-white/75">
