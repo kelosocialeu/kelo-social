@@ -177,12 +177,10 @@ export async function upsertTikTokCreator(input: unknown, status: "selected" | "
   }
   if (!handle || !/^[A-Za-z0-9._-]{2,50}$/.test(handle)) throw new Error("Indiquez un @compte TikTok valide.");
   const profileUrl = `https://www.tiktok.com/@${handle}`;
-  const endpoint = new URL("https://www.tiktok.com/oembed");
-  endpoint.searchParams.set("url", profileUrl);
-  const response = await fetch(endpoint, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw new Error("Profil TikTok introuvable ou non intégrable.");
-  const data = await response.json() as Record<string, unknown>;
-  const record: TikTokCreatorRecord = { handle: handle.toLowerCase(), profileUrl, displayName: typeof data.title === "string" ? data.title.slice(0, 120) : handle, status, createdAt: new Date().toISOString() };
+  // TikTok oEmbed ne fournit pas de fiche profil fiable : la sélection éditoriale
+  // repose sur le handle validé. Chaque vidéo sera ensuite vérifiée individuellement
+  // par oEmbed avant son ajout à la sélection.
+  const record: TikTokCreatorRecord = { handle: handle.toLowerCase(), profileUrl, displayName: handle, status, createdAt: new Date().toISOString() };
   await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(record.handle), record as unknown as Record<string, unknown>);
   return record;
 }
