@@ -38,6 +38,10 @@ export type TikTokCreatorRecord = {
   updatedAt?: string;
 };
 
+function isTikTokCreatorActive(creator: Pick<TikTokCreatorRecord, "status">) {
+  return creator.status === "selected" || creator.status === "approved";
+}
+
 let adminAgent: AtpAgent | null = null;
 let adminAgentPromise: Promise<AtpAgent> | null = null;
 
@@ -179,7 +183,7 @@ export async function listTikTokVideos() {
     listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
   ]);
   const blocked = new Set(blocks.map((item) => String(item.value.handle || "").toLowerCase()));
-  const selected = new Set(creators.filter((item) => item.value.status === "selected").map((item) => String(item.value.handle || "").toLowerCase()));
+  const selected = new Set(creators.filter((item) => isTikTokCreatorActive(item.value)).map((item) => String(item.value.handle || "").toLowerCase()));
   return videos.map((item) => item.value).filter((video) => {
     const handle = (video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase();
     if (video.status !== "active" || blocked.has(handle)) return false;
@@ -197,7 +201,7 @@ export async function getTikTokCreatorProfile(input: unknown) {
   ]);
   const creator = creators.find((item) => item.value.handle.toLowerCase() === handle)?.value;
   const blocked = blocks.some((item) => item.value.handle.toLowerCase() === handle);
-  if (!creator || creator.status !== "selected" || blocked) return null;
+  if (!creator || !isTikTokCreatorActive(creator) || blocked) return null;
   const selectedVideos = videos
     .map((item) => item.value)
     .filter((video) => video.status === "active" && video.source === "curated" &&
@@ -230,7 +234,7 @@ export async function searchAuthorizedTikTokCreators(query: string) {
   const blocked = new Set(blocks.map((item) => String(item.value.handle || "").toLowerCase()));
   return records
     .map((item) => item.value)
-    .filter((creator) => creator.status === "selected" &&
+    .filter((creator) => isTikTokCreatorActive(creator) &&
       !blocked.has(creator.handle.toLowerCase()) &&
       (creator.handle.toLowerCase().includes(normalized) ||
        (creator.displayName || "").toLowerCase().includes(normalized)))
@@ -261,7 +265,7 @@ export async function getSelectedTikTokCreatorForCertification(input: string) {
   ]);
   if (blocks.some((item) => String(item.value.handle || "").toLowerCase() === handle)) return null;
   return creators.find((item) =>
-    item.value.status === "selected" && item.value.handle.toLowerCase() === handle
+    isTikTokCreatorActive(item.value) && item.value.handle.toLowerCase() === handle
   )?.value || null;
 }
 
@@ -364,21 +368,24 @@ export async function saveAuthorizedTikTokCreator(input: {
 
 export async function upsertTikTokCreator(input: unknown, status: "selected" | "approved") {
   const handle = normalizeTikTokCreatorHandle(input);
-  const profileUrl = `https://www.tiktok.com/@${handle}`;
-  // TikTok ne permet pas de consulter les données de profil d'un compte tiers
-  // sans autorisation de ce créateur via Login Kit / Display API.
+  const existing = (await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION))
+    .find((item) => item.value.handle.toLowerCase() === handle.toLowerCase())?.value;
+  // La sélection par la modération ne doit jamais écraser les données Login Kit
+  // déjà autorisées (openId, scopes, avatar, bio et statut du profil).
   const record: TikTokCreatorRecord = {
+    ...(existing || {}),
     handle: handle.toLowerCase(),
-    profileUrl,
-    displayName: handle,
-    avatarUrl: null,
-    bio: null,
-    isVerified: null,
-    profileDataStatus: "authorization_required",
+    profileUrl: existing?.profileUrl || `https://www.tiktok.com/@${handle}`,
+    displayName: existing?.displayName || handle,
+    avatarUrl: existing?.avatarUrl || null,
+    bio: existing?.bio || null,
+    isVerified: existing?.isVerified ?? null,
+    profileDataStatus: existing?.profileDataStatus || "authorization_required",
     status,
-    createdAt: new Date().toISOString(),
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   };
-  await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(record.handle), record as unknown as Record<string, unknown>);
+  await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(handle), record as unknown as Record<string, unknown>);
   return record;
 }
 
@@ -398,19 +405,24 @@ export async function upsertTikTokCreators(inputs: unknown[], status: "selected"
   }
   const agent = await getAdminAgent();
   const repo = await agent.api.com.atproto.repo.describeRepo({ repo: adminRepoDid() });
+  const existingRecords = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  const existingByHandle = new Map(existingRecords.map((item) => [item.value.handle.toLowerCase(), item.value]));
   const added: TikTokCreatorRecord[] = [];
   const failed: Array<{ handle: string; error: string }> = [...invalid.map((item) => ({ handle: item.input, error: item.error }))];
   for (const handle of normalized) {
+    const existing = existingByHandle.get(handle);
     const record: TikTokCreatorRecord = {
+      ...(existing || {}),
       handle,
-      profileUrl: `https://www.tiktok.com/@${handle}`,
-      displayName: handle,
-      avatarUrl: null,
-      bio: null,
-      isVerified: null,
-      profileDataStatus: "authorization_required",
+      profileUrl: existing?.profileUrl || `https://www.tiktok.com/@${handle}`,
+      displayName: existing?.displayName || handle,
+      avatarUrl: existing?.avatarUrl || null,
+      bio: existing?.bio || null,
+      isVerified: existing?.isVerified ?? null,
+      profileDataStatus: existing?.profileDataStatus || "authorization_required",
       status,
-      createdAt: new Date().toISOString(),
+      createdAt: existing?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     try {
       await agent.api.com.atproto.repo.putRecord({
