@@ -114,6 +114,39 @@ function rkey(value: string) {
   return Buffer.from(value.toLowerCase()).toString("base64url").slice(0, 180);
 }
 
+/** Read public TikTok curation records without opening an admin PDS session. */
+async function listPublicCollection<T>(collection: string): Promise<Array<{ uri: string; value: T }>> {
+  const service = process.env.KELO_ADMIN_PDS_URL?.trim() || "https://pds.kelosocial.eu";
+  const records: Array<{ uri: string; value: T }> = [];
+  let cursor: string | undefined;
+
+  do {
+    const url = new URL("/xrpc/com.atproto.repo.listRecords", service);
+    url.searchParams.set("repo", adminRepoDid());
+    url.searchParams.set("collection", collection);
+    url.searchParams.set("limit", "100");
+    if (cursor) url.searchParams.set("cursor", cursor);
+
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Lecture publique PDS impossible pour ${collection} (${response.status}).`);
+    }
+
+    const page = await response.json() as {
+      records?: Array<{ uri: string; value: T }>;
+      cursor?: string;
+    };
+    records.push(...(page.records || []));
+    cursor = page.cursor;
+  } while (cursor && records.length < 1000);
+
+  return records;
+}
+
 async function listCollection<T>(collection: string): Promise<Array<{ uri: string; value: T }>> {
   const agent = await getAdminAgent();
   const repo = await agent.api.com.atproto.repo.describeRepo({ repo: adminRepoDid() });
@@ -191,8 +224,8 @@ export async function searchAuthorizedTikTokCreators(query: string) {
   const normalized = query.trim().replace(/^@/, "").toLowerCase();
   if (normalized.length < 2) return [];
   const [records, blocks] = await Promise.all([
-    listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
-    listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
+    listPublicCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
+    listPublicCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
   ]);
   const blocked = new Set(blocks.map((item) => String(item.value.handle || "").toLowerCase()));
   return records
@@ -222,7 +255,7 @@ export async function searchAuthorizedTikTokCreators(query: string) {
 export async function isAuthorizedTikTokCreatorHandle(input: string) {
   const handle = input.trim().replace(/^@/, "").toLowerCase();
   if (!handle) return false;
-  const records = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  const records = await listPublicCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
   // A curated TikTok identity is external to AT Protocol even before Login Kit authorization.
   return records.some((item) => item.value.handle.toLowerCase() === handle);
 }
