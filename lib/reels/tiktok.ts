@@ -194,19 +194,29 @@ export async function listTikTokVideos() {
 export async function getTikTokCreatorProfile(input: unknown) {
   if (typeof input !== "string" || !/^[A-Za-z0-9._-]{2,50}$/.test(input.replace(/^@/, ""))) return null;
   const handle = input.replace(/^@/, "").toLowerCase();
-  const [creators, videos, blocks] = await Promise.all([
-    listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
-    listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION),
-    listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
+
+  // Le profil ne doit pas dépendre du chargement des vidéos. On lit les
+  // données publiques du PDS, comme pour la recherche publique, sans session admin.
+  const [creators, blocks] = await Promise.all([
+    listPublicCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
+    listPublicCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
   ]);
   const creator = creators.find((item) => item.value.handle.toLowerCase() === handle)?.value;
   const blocked = blocks.some((item) => item.value.handle.toLowerCase() === handle);
   if (!creator || !isTikTokCreatorActive(creator) || blocked) return null;
+
+  // Les vidéos sont secondaires : une indisponibilité de cette collection
+  // ne doit jamais empêcher l'ouverture de la fiche du créateur.
+  const videos = await listPublicCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION).catch((error) => {
+    console.warn("[tiktok] vidéos du profil temporairement indisponibles", error);
+    return [];
+  });
   const selectedVideos = videos
     .map((item) => item.value)
     .filter((video) => video.status === "active" && video.source === "curated" &&
       (video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase() === handle)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
   return {
     creator: {
       handle: creator.handle,
