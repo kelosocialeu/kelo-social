@@ -1,10 +1,12 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { AtpAgent } from "@atproto/api";
 
 export const TIKTOK_VIDEO_COLLECTION = "eu.kelosocial.reels.tiktokvideo";
 export const TIKTOK_CREATOR_COLLECTION = "eu.kelosocial.reels.tiktokcreator";
 export const TIKTOK_BLOCK_COLLECTION = "eu.kelosocial.reels.tiktokblock";
+export const TIKTOK_LIKE_COLLECTION = "eu.kelosocial.reels.tiktoklike";
 
 export type TikTokVideoRecord = {
   id: string;
@@ -24,8 +26,11 @@ export type TikTokCreatorRecord = {
   handle: string;
   profileUrl: string;
   displayName: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
   status: "selected" | "approved" | "blocked";
   createdAt: string;
+  updatedAt?: string;
 };
 
 let adminAgent: AtpAgent | null = null;
@@ -144,6 +149,35 @@ export async function listTikTokVideos() {
   }).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
+export async function getTikTokCreatorProfile(input: unknown) {
+  if (typeof input !== "string" || !/^[A-Za-z0-9._-]{2,50}$/.test(input.replace(/^@/, ""))) return null;
+  const handle = input.replace(/^@/, "").toLowerCase();
+  const [creators, videos, blocks] = await Promise.all([
+    listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
+    listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION),
+    listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
+  ]);
+  const creator = creators.find((item) => item.value.handle.toLowerCase() === handle)?.value;
+  const blocked = blocks.some((item) => item.value.handle.toLowerCase() === handle);
+  if (!creator || creator.status !== "selected" || blocked) return null;
+  const selectedVideos = videos
+    .map((item) => item.value)
+    .filter((video) => video.status === "active" && video.source === "curated" &&
+      (video.authorUrl.match(/@([^/?]+)/)?.[1] || "").toLowerCase() === handle)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return {
+    creator: {
+      handle: creator.handle,
+      displayName: creator.displayName || creator.handle,
+      profileUrl: creator.profileUrl,
+      avatarUrl: creator.avatarUrl || null,
+      bio: creator.bio || null,
+      platform: "TikTok" as const,
+    },
+    videos: selectedVideos,
+  };
+}
+
 export async function listTikTokAdminData() {
   const [videos, creators, blocks] = await Promise.all([
     listCollection<TikTokVideoRecord>(TIKTOK_VIDEO_COLLECTION),
@@ -165,6 +199,21 @@ export async function addTikTokVideo(input: unknown, source: "curated" | "commun
   }
   const record: TikTokVideoRecord = { ...metadata, id: metadata.videoId, source, status: "active", createdAt: new Date().toISOString(), ...(addedBy ? { addedBy } : {}) };
   await putRecord(TIKTOK_VIDEO_COLLECTION, metadata.videoId, record as unknown as Record<string, unknown>);
+
+  // Le nom d’affichage vient des métadonnées officielles de la vidéo TikTok.
+  // oEmbed ne fournit pas de photo de profil ni de bio fiables : on ne les invente pas.
+  const creators = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  const creator = creators.find((item) => item.value.handle.toLowerCase() === handle);
+  if (creator) {
+    await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(handle), {
+      ...creator.value,
+      displayName: metadata.authorName || creator.value.displayName || handle,
+      profileUrl: metadata.authorUrl,
+      avatarUrl: creator.value.avatarUrl || null,
+      bio: creator.value.bio || null,
+      updatedAt: new Date().toISOString(),
+    } as unknown as Record<string, unknown>);
+  }
   return record;
 }
 
@@ -182,7 +231,7 @@ export async function upsertTikTokCreator(input: unknown, status: "selected" | "
   // TikTok oEmbed ne fournit pas de fiche profil fiable : la sélection éditoriale
   // repose sur le handle validé. Chaque vidéo sera ensuite vérifiée individuellement
   // par oEmbed avant son ajout à la sélection.
-  const record: TikTokCreatorRecord = { handle: handle.toLowerCase(), profileUrl, displayName: handle, status, createdAt: new Date().toISOString() };
+  const record: TikTokCreatorRecord = { handle: handle.toLowerCase(), profileUrl, displayName: handle, avatarUrl: null, bio: null, status, createdAt: new Date().toISOString() };
   await putRecord(TIKTOK_CREATOR_COLLECTION, rkey(record.handle), record as unknown as Record<string, unknown>);
   return record;
 }
@@ -216,6 +265,33 @@ export async function removeTikTokCreator(input: unknown) {
   const repo = await agent.api.com.atproto.repo.describeRepo({ repo: adminRepoDid() });
   await agent.api.com.atproto.repo.deleteRecord({ repo: repo.data.did, collection: TIKTOK_CREATOR_COLLECTION, rkey: rkey(handle) });
   return { handle };
+}
+
+export async function getTikTokVideoLikeState(videoId: string, did: string) {
+  if (!/^\d{8,25}$/.test(videoId) || !/^did:(?:plc|web):[^\s]+$/.test(did)) throw new Error("Vidéo ou identité invalide.");
+  const [videos, likes] = await Promise.all([
+    listTikTokVideos(),
+    listCollection<{ videoId: string; did: string; createdAt: string }>(TIKTOK_LIKE_COLLECTION),
+  ]);
+  if (!videos.some((video) => video.videoId === videoId)) return { liked: false, likeCount: 0 };
+  const matching = likes.filter((item) => item.value.videoId === videoId);
+  return { liked: matching.some((item) => item.value.did === did), likeCount: matching.length };
+}
+
+export async function setTikTokVideoLike(videoId: string, did: string, liked: boolean) {
+  if (!/^\d{8,25}$/.test(videoId) || !/^did:(?:plc|web):[^\s]+$/.test(did)) throw new Error("Vidéo ou identité invalide.");
+  const videos = await listTikTokVideos();
+  if (!videos.some((video) => video.videoId === videoId)) throw new Error("Cette vidéo n’est plus disponible dans les Réels.");
+  const key = createHash("sha256").update(`${videoId}: ${did}`).digest("hex").slice(0, 32);
+  const likes = await listCollection<{ videoId: string; did: string; createdAt: string }>(TIKTOK_LIKE_COLLECTION);
+  const exists = likes.some((item) => item.value.videoId === videoId && item.value.did === did);
+  if (liked && !exists) {
+    await putRecord(TIKTOK_LIKE_COLLECTION, key, { videoId, did, createdAt: new Date().toISOString() });
+  } else if (!liked && exists) {
+    await deleteRecord(TIKTOK_LIKE_COLLECTION, key);
+  }
+  const next = await listCollection<{ videoId: string; did: string; createdAt: string }>(TIKTOK_LIKE_COLLECTION);
+  return { liked, likeCount: next.filter((item) => item.value.videoId === videoId).length };
 }
 
 export async function checkTikTokVideoAvailability(videoId: string) {
