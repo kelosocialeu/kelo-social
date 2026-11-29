@@ -120,10 +120,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ actors: [] });
   }
 
+    const warnings: string[] = [];
     const [searchedActors, tiktokActors, certifications, suppressions, identityVerifications] = await Promise.all([
-      searchActors(query),
+      searchActors(query).catch((error) => {
+        console.error("[admin/account-search] AT Protocol search", error);
+        warnings.push("La recherche AT Protocol est temporairement indisponible.");
+        return [];
+      }),
       searchAuthorizedTikTokCreators(query).catch((error) => {
         console.error("[admin/account-search] TikTok creators", error);
+        warnings.push("Impossible de charger les comptes TikTok sélectionnés. Vérifie l’accès public au PDS Kelo.");
         return [];
       }),
       listCertifications().catch((error) => {
@@ -219,7 +225,7 @@ export async function POST(request: NextRequest) {
       return score(a) - score(b);
     }).slice(0, 35);
 
-    return NextResponse.json({ actors: combinedActors }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ actors: combinedActors, warnings }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin/account-search]", error);
     const status = sessionErrorStatus(error);
