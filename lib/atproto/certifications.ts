@@ -13,6 +13,8 @@ export type CertificationStatus = "certified" | "trusted-verifier";
 export interface CertificationRecord {
   subjectDid: string;
   subjectHandle: string;
+  subjectPlatform?: "atproto" | "tiktok";
+  subjectId?: string;
   status: CertificationStatus;
   issuedAt: string;
   issuerDid?: string;
@@ -56,6 +58,8 @@ function parseCertificationRecord(value: unknown): CertificationRecord | null {
   return {
     subjectDid: record.subjectDid.trim(),
     subjectHandle: normalizeHandle(record.subjectHandle),
+    subjectPlatform: record.subjectPlatform === "tiktok" ? "tiktok" : "atproto",
+    subjectId: typeof record.subjectId === "string" ? record.subjectId : undefined,
     status: record.status,
     issuedAt: record.issuedAt,
     issuerDid:
