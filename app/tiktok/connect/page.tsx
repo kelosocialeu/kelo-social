@@ -25,6 +25,7 @@ const errors: Record<string, string> = {
   state_mismatch: "La vérification de sécurité a échoué. Recommence la connexion.",
   token_exchange: "TikTok n'a pas accepté l'échange du code d'autorisation.",
   profile_unavailable: "TikTok n'a pas retourné les informations du profil. Vérifie les permissions.",
+  moderation_sync: "La connexion TikTok a réussi, mais Kelo n'a pas pu enregistrer le compte dans Kelo Modération. Réessaie dans quelques instants.",
   connection_failed: "La connexion TikTok a échoué. Réessaie dans quelques instants.",
 };
 
