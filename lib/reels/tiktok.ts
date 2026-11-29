@@ -64,14 +64,14 @@ export async function normalizeTikTokVideoUrl(input: unknown): Promise<string> {
   let url: URL;
   try { url = new URL(input.trim()); } catch { throw new Error("Collez un lien TikTok valide."); }
   const allowed = new Set(["www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com", "tiktok.com"]);
-  if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase())) throw new Error("Seuls les liens HTTPS officiels de TikTok sont acceptés.");
+  if (url.protocol !== "https:" || url.username || url.password || url.port || !allowed.has(url.hostname.toLowerCase())) throw new Error("Seuls les liens HTTPS officiels de TikTok sont acceptés.");
   if (["vm.tiktok.com", "vt.tiktok.com"].includes(url.hostname.toLowerCase()) || url.pathname.startsWith("/t/")) {
     for (let attempt = 0; attempt < 5; attempt++) {
       const response = await fetch(url, { method: "GET", redirect: "manual", headers: { Accept: "text/html" }, cache: "no-store", signal: AbortSignal.timeout(6000) });
       const location = response.headers.get("location");
       if (!location) break;
       const next = new URL(location, url);
-      if (next.protocol !== "https:" || !allowed.has(next.hostname.toLowerCase())) throw new Error("Le lien court ne redirige pas vers TikTok.");
+      if (next.protocol !== "https:" || next.username || next.password || next.port || !allowed.has(next.hostname.toLowerCase())) throw new Error("Le lien court ne redirige pas vers TikTok.");
       url = next;
     }
   }
@@ -167,8 +167,13 @@ export async function addTikTokVideo(input: unknown, source: "curated" | "commun
 
 export async function upsertTikTokCreator(input: unknown, status: "selected" | "approved") {
   if (typeof input !== "string" || input.length > 300) throw new Error("Compte TikTok invalide.");
-  const raw = input.trim().replace(/^@/, "");
-  const handle = raw.includes("tiktok.com/") ? new URL(raw).pathname.split("/").filter(Boolean)[0]?.replace(/^@/, "") : raw;
+  const raw = input.trim();
+  let handle = raw.replace(/^@/, "");
+  if (/^https:\/\//i.test(raw)) {
+    const profile = new URL(raw);
+    if (!["www.tiktok.com", "m.tiktok.com", "tiktok.com"].includes(profile.hostname.toLowerCase()) || profile.protocol !== "https:" || profile.username || profile.password || profile.port) throw new Error("Utilise un profil TikTok officiel.");
+    handle = profile.pathname.split("/").filter(Boolean)[0]?.replace(/^@/, "") || "";
+  }
   if (!handle || !/^[A-Za-z0-9._-]{2,50}$/.test(handle)) throw new Error("Indiquez un @compte TikTok valide.");
   const profileUrl = `https://www.tiktok.com/@${handle}`;
   const endpoint = new URL("https://www.tiktok.com/oembed");
