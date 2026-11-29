@@ -534,6 +534,9 @@ export default function AdminPage() {
             <button type="button" onClick={() => router.push("/admin/certifiers")} className="rounded-3xl border border-kelo-border bg-white p-5 text-left transition hover:bg-kelo-background/50">
               <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-kelo-gradient text-white"><BadgeCheck className="h-5 w-5" /></div><div><h2 className="font-extrabold text-kelo-text">Certifications</h2><p className="text-xs text-kelo-muted">Ajouter ou retirer des certifications et gérer les certificateurs de confiance</p></div></div>
             </button>
+            <button type="button" onClick={() => router.push("/admin/tiktok-certifications")} className="rounded-3xl border border-kelo-border bg-white p-5 text-left transition hover:bg-kelo-background/50">
+              <div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-kelo-gradient text-white"><ShieldCheck className="h-5 w-5" /></div><div><h2 className="font-extrabold text-kelo-text">Certifications TikTok</h2><p className="text-xs text-kelo-muted">Examiner les demandes des créateurs connectés avec TikTok</p></div></div>
+            </button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <button
