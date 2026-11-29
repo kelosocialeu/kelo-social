@@ -17,7 +17,7 @@ export function getTikTokConfig() {
 
 export function getTikTokScopes() {
   const configured = process.env.TIKTOK_SCOPES?.trim();
-  return configured || "user.info.basic,video.list";
+  return configured || "user.info.basic,user.info.profile,video.list";
 }
 
 function encryptionKey() {
