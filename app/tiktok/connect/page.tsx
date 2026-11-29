@@ -35,19 +35,12 @@ export default function TikTokConnectPage() {
   const [loading, setLoading] = useState(true);
   const [disconnecting, setDisconnecting] = useState(false);
   const [error, setError] = useState("");
-  const [certification, setCertification] = useState<{ status: "pending" | "approved" | "rejected"; requestedAt?: string } | null>(null);
-  const [requestingCertification, setRequestingCertification] = useState(false);
 
   async function loadStatus() {
     try {
       const response = await fetch("/api/auth/tiktok/status", { cache: "no-store" });
       const data = await response.json();
       setState(data);
-      if (data.connected) {
-        const certificationResponse = await fetch("/api/auth/tiktok/certification-request", { cache: "no-store" });
-        const certificationData = await certificationResponse.json();
-        if (certificationResponse.ok) setCertification(certificationData.certification || null);
-      }
     } catch {
       setError("Impossible de vérifier la connexion TikTok.");
     } finally {
@@ -62,21 +55,6 @@ export default function TikTokConnectPage() {
     if (code) setError(errors[code] || "Une erreur TikTok est survenue.");
     if (params.get("connected") === "1") window.history.replaceState({}, "", "/tiktok/connect");
   }, []);
-
-  async function requestCertification() {
-    setRequestingCertification(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/tiktok/certification-request", { method: "POST", headers: { "Content-Type": "application/json" } });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Impossible d’envoyer la demande.");
-      setCertification(data.certification);
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Impossible d’envoyer la demande de certification.");
-    } finally {
-      setRequestingCertification(false);
-    }
-  }
 
   async function disconnect() {
     setDisconnecting(true);
@@ -119,17 +97,7 @@ export default function TikTokConnectPage() {
                   <div className="mb-3 flex items-center gap-2 font-semibold"><Video className="h-4 w-4"/> Vidéos publiques autorisées</div>
                   {state.videos?.length ? <div className="space-y-3">{state.videos.map((video) => <div key={video.id} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 p-3 dark:bg-white/5"><span className="min-w-0 truncate text-sm">{video.title}</span><a className="shrink-0 text-xs font-semibold text-[#6258d5]" href={video.share_url || video.embed_link || `https://www.tiktok.com/@/video/${video.id}`} target="_blank" rel="noreferrer">Voir sur TikTok ↗</a></div>)}</div> : <p className="text-sm text-gray-500">Aucune vidéo retournée. La permission video.list doit être accordée et autorisée par TikTok.</p>}
                 </div>
-                <div className="rounded-2xl border border-[#d9d7fb] bg-[#f7f6ff] p-4 dark:border-[#514b85] dark:bg-[#29263d]">
-                  <div className="font-semibold">Certification Kelo Social</div>
-                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">Demande une certification pour signaler que ce profil TikTok a été examiné par Kelo Social. La certification TikTok native ne vaut pas automatiquement certification Kelo.</p>
-                  {certification?.status === "pending" ? (
-                    <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">Demande envoyée — en attente d’examen par Kelo Modération.</p>
-                  ) : certification?.status === "approved" ? (
-                    <p className="mt-3 rounded-xl bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">Compte certifié par Kelo Social.</p>
-                  ) : (
-                    <button type="button" onClick={requestCertification} disabled={requestingCertification} className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#2563ff] to-[#8b5cff] px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{requestingCertification ? "Envoi de la demande…" : certification?.status === "rejected" ? "Renvoyer une demande de certification" : "Demander la certification Kelo Social"}</button>
-                  )}
-                </div>
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Ce compte est connecté à TikTok. Les certifications Kelo et le statut de certificateur de confiance sont réservés aux comptes AT Protocol.</div>
                 <div className="text-xs text-gray-500">Permissions accordées : {state.scopes?.join(", ") || "non communiquées"}</div>
                 <button onClick={disconnect} disabled={disconnecting} className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold hover:bg-gray-50 disabled:opacity-50 dark:border-white/10 dark:hover:bg-white/5">{disconnecting ? "Déconnexion…" : "Déconnecter ce compte de la session de démonstration"}</button>
               </>
