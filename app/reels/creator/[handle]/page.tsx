@@ -14,6 +14,7 @@ type CreatorProfile = {
     bio: string | null;
     isVerified?: boolean | null;
     profileDataStatus?: string;
+    keloCertificationStatus?: "pending" | "approved" | "rejected" | null;
     platform: "TikTok";
   };
   videos: Array<{
@@ -89,12 +90,14 @@ export default function TikTokCreatorProfilePage() {
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
               <h1 className="break-words text-2xl font-black sm:text-3xl">{creator.displayName}</h1>
-              {creator.isVerified === true ? <span className="rounded-full bg-sky-400/15 px-2.5 py-1 text-[10px] font-bold text-sky-300">✓ Certifié TikTok</span> : creator.isVerified === false ? <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/65">Non certifié</span> : <span className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-200">Certification non vérifiée</span>}
+              {creator.isVerified === true ? <span className="rounded-full bg-sky-400/15 px-2.5 py-1 text-[10px] font-bold text-sky-300">✓ Certifié TikTok</span> : creator.isVerified === false ? <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-white/65">Non certifié TikTok</span> : <span className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[10px] font-bold text-amber-200">Certification TikTok non vérifiée</span>}
+              {creator.keloCertificationStatus === "approved" ? <span className="rounded-full bg-gradient-to-r from-[#2563ff] to-[#8b5cff] px-2.5 py-1 text-[10px] font-bold text-white">✓ Certifié Kelo Social</span> : creator.keloCertificationStatus === "pending" ? <span className="rounded-full bg-amber-400/15 px-2.5 py-1 text-[10px] font-bold text-amber-200">Demande Kelo en cours</span> : null}
             </div>
             <p className="mt-1 text-sm text-white/60">@{creator.handle}</p>
             <p className="mt-4 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-white/75">
               {creator.bio || "Biographie TikTok indisponible pour le moment."}
             </p>
+            <p className="mt-4 max-w-2xl rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs leading-5 text-white/60">Profil TikTok externe en consultation. Les interactions Kelo Social (J’aime, commentaires, abonnements et publications) ne sont pas disponibles pour ce compte.</p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-3 sm:justify-start">
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white/70">
                 {videos.length} vidéo{videos.length > 1 ? "s" : ""} sélectionnée{videos.length > 1 ? "s" : ""} par Kelo Modération
