@@ -2,9 +2,9 @@ import "server-only";
 
 import { AtpAgent } from "@atproto/api";
 
-export const TIKTOK_VIDEO_COLLECTION = "eu.kelosocial.reels.tiktokVideo";
-export const TIKTOK_CREATOR_COLLECTION = "eu.kelosocial.reels.tiktokCreator";
-export const TIKTOK_BLOCK_COLLECTION = "eu.kelosocial.reels.tiktokBlock";
+export const TIKTOK_VIDEO_COLLECTION = "eu.kelosocial.reels.tiktokvideo";
+export const TIKTOK_CREATOR_COLLECTION = "eu.kelosocial.reels.tiktokcreator";
+export const TIKTOK_BLOCK_COLLECTION = "eu.kelosocial.reels.tiktokblock";
 
 export type TikTokVideoRecord = {
   id: string;
