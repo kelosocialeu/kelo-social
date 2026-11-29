@@ -59,23 +59,30 @@ async function getAdminAgent() {
   finally { adminAgentPromise = null; }
 }
 
-export function normalizeTikTokVideoUrl(input: unknown): string {
+export async function normalizeTikTokVideoUrl(input: unknown): Promise<string> {
   if (typeof input !== "string" || input.length > 500) throw new Error("Lien TikTok invalide.");
   let url: URL;
   try { url = new URL(input.trim()); } catch { throw new Error("Collez un lien TikTok valide."); }
-  if (url.protocol !== "https:" || !["www.tiktok.com", "m.tiktok.com", "vm.tiktok.com"].includes(url.hostname.toLowerCase())) {
-    throw new Error("Seuls les liens HTTPS officiels de TikTok sont acceptés.");
-  }
-  if (url.hostname.toLowerCase() === "vm.tiktok.com") {
-    throw new Error("Les liens courts TikTok doivent d’abord être ouverts puis copiés sous leur forme complète (www.tiktok.com/@…/video/…).");
+  const allowed = new Set(["www.tiktok.com", "m.tiktok.com", "vm.tiktok.com"]);
+  if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase())) throw new Error("Seuls les liens HTTPS officiels de TikTok sont acceptés.");
+  if (url.hostname.toLowerCase() === "vm.tiktok.com" || url.pathname.startsWith("/t/")) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const response = await fetch(url, { method: "GET", redirect: "manual", headers: { Accept: "text/html" }, cache: "no-store", signal: AbortSignal.timeout(6000) });
+      const location = response.headers.get("location");
+      if (!location) break;
+      const next = new URL(location, url);
+      if (next.protocol !== "https:" || !allowed.has(next.hostname.toLowerCase())) throw new Error("Le lien court ne redirige pas vers TikTok.");
+      url = next;
+    }
   }
   const match = url.pathname.match(/^\/@[A-Za-z0-9._-]+\/video\/(\d+)/);
-  if (!match) throw new Error("Ce lien ne correspond pas à une vidéo TikTok publique.");
-  return `https://www.tiktok.com/@${url.pathname.split("/")[1].slice(1)}/video/${match[1]}`;
+  if (!match || !["www.tiktok.com", "m.tiktok.com"].includes(url.hostname.toLowerCase())) throw new Error("Ce lien ne correspond pas à une vidéo TikTok publique.");
+  const handle = url.pathname.split("/")[1].slice(1);
+  return `https://www.tiktok.com/@${handle}/video/${match[1]}`;
 }
 
 export async function fetchTikTokOEmbed(input: unknown) {
-  const url = normalizeTikTokVideoUrl(input);
+  const url = await normalizeTikTokVideoUrl(input);
   const endpoint = new URL("https://www.tiktok.com/oembed");
   endpoint.searchParams.set("url", url);
   const response = await fetch(endpoint, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -83,7 +90,7 @@ export async function fetchTikTokOEmbed(input: unknown) {
   const data = await response.json() as Record<string, unknown>;
   const videoId = typeof data.embed_product_id === "string" ? data.embed_product_id : url.match(/\/video\/(\d+)/)?.[1];
   if (!videoId || !/^\d{8,25}$/.test(videoId) || data.type !== "video") throw new Error("TikTok n’a pas retourné une vidéo intégrable.");
-  const authorUrl = typeof data.author_url === "string" && data.author_url.startsWith("https://www.tiktok.com/@") ? data.author_url : "";
+  const authorUrl = typeof data.author_url === "string" && data.author_url.startsWith("https://www.tiktok.com/@") ? data.author_url : "";\n  if (!authorUrl) throw new Error("TikTok n’a pas confirmé le compte créateur de cette vidéo.");
   const authorName = typeof data.author_name === "string" ? data.author_name.slice(0, 120) : "Créateur TikTok";
   const title = typeof data.title === "string" ? data.title.slice(0, 300) : "";
   const thumbnailUrl = typeof data.thumbnail_url === "string" && data.thumbnail_url.startsWith("https://") ? data.thumbnail_url : null;
