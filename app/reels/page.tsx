@@ -756,13 +756,17 @@ function ReelFeed({ mode }: { mode: ReelMode }) {
 
   return (
     <div className="h-[100dvh] snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-black">
-      {items.map((post: any) => (
-        <ReelVideo
-          key={post.uri}
-          post={post}
-          onStateChange={(patchValue) => patch(post.uri, patchValue)}
-        />
-      ))}
+      {mixedItems.map((post: any) =>
+        post.source === "tiktok" ? (
+          <TikTokReel key={post.videoId} video={post} />
+        ) : (
+          <ReelVideo
+            key={post.uri}
+            post={post}
+            onStateChange={(patchValue) => patch(post.uri, patchValue)}
+          />
+        )
+      )}
       <div className="snap-start bg-black py-3">
         <InfiniteScrollSentinel
           onIntersect={loadMore}
