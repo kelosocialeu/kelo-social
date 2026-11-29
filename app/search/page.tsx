@@ -249,7 +249,7 @@ function SearchContent() {
             <div className="divide-y divide-kelo-border">
               {actors.length > 0 ? actors.map((actor: any) => (
                 actor.platform === "tiktok" ? (
-                  <Link key={actor.did} href={`/reels/creator/${encodeURIComponent(actor.handle)}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
+                  <Link key={actor.did} href={`/tiktok/${encodeURIComponent(actor.handle)}`} className="flex items-start gap-3 p-4 transition-colors hover:bg-kelo-background/60 sm:px-5 lg:px-6">
                     <Avatar src={actor.avatar || undefined} fallback={actor.handle?.[0]?.toUpperCase() || "T"} />
                     <div className="min-w-0 flex-grow">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
