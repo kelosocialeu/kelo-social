@@ -518,6 +518,7 @@ function ReelVideo({
                 <span className="max-w-[58vw] truncate text-sm font-extrabold">
                   {post.author?.displayName || post.author?.handle}
                 </span>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-sky-100 px-2.5 py-1 text-[10px] font-extrabold text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Vidéo AT Protocol</span>
                 <AccountBadges
                   actor={post.author}
                   identitySize="sm"
