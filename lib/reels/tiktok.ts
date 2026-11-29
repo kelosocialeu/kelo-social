@@ -186,13 +186,19 @@ export async function getTikTokCreatorProfile(input: unknown) {
 }
 
 /** Search TikTok identities explicitly connected through Login Kit. They are not AT Protocol accounts. */
+/** Search TikTok creators selected for Kelo Social, whether or not they have completed Login Kit. */
 export async function searchAuthorizedTikTokCreators(query: string) {
   const normalized = query.trim().replace(/^@/, "").toLowerCase();
   if (normalized.length < 2) return [];
-  const records = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
+  const [records, blocks] = await Promise.all([
+    listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION),
+    listCollection<{ handle: string }>(TIKTOK_BLOCK_COLLECTION),
+  ]);
+  const blocked = new Set(blocks.map((item) => String(item.value.handle || "").toLowerCase()));
   return records
     .map((item) => item.value)
-    .filter((creator) => Boolean(creator.openId) &&
+    .filter((creator) => creator.status === "selected" &&
+      !blocked.has(creator.handle.toLowerCase()) &&
       (creator.handle.toLowerCase().includes(normalized) ||
        (creator.displayName || "").toLowerCase().includes(normalized)))
     .sort((a, b) => {
@@ -201,14 +207,15 @@ export async function searchAuthorizedTikTokCreators(query: string) {
       const score = (handle: string) => handle === normalized ? 0 : handle.startsWith(normalized) ? 1 : 2;
       return score(aHandle) - score(bHandle);
     })
-    .slice(0, 20)
+    .slice(0, 30)
     .map((creator) => ({
-      did: `tiktok:${creator.openId}`,
+      did: `tiktok:${creator.openId || creator.handle}`,
       handle: creator.handle,
       displayName: creator.displayName || creator.handle,
       avatar: creator.avatarUrl || null,
       platform: "tiktok" as const,
       profileUrl: creator.profileUrl,
+      profileDataStatus: creator.profileDataStatus || "authorization_required",
     }));
 }
 
@@ -216,7 +223,8 @@ export async function isAuthorizedTikTokCreatorHandle(input: string) {
   const handle = input.trim().replace(/^@/, "").toLowerCase();
   if (!handle) return false;
   const records = await listCollection<TikTokCreatorRecord>(TIKTOK_CREATOR_COLLECTION);
-  return records.some((item) => Boolean(item.value.openId) && item.value.handle.toLowerCase() === handle);
+  // A curated TikTok identity is external to AT Protocol even before Login Kit authorization.
+  return records.some((item) => item.value.handle.toLowerCase() === handle);
 }
 
 export async function listTikTokAdminData() {
