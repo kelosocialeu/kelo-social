@@ -63,9 +63,9 @@ export async function normalizeTikTokVideoUrl(input: unknown): Promise<string> {
   if (typeof input !== "string" || input.length > 500) throw new Error("Lien TikTok invalide.");
   let url: URL;
   try { url = new URL(input.trim()); } catch { throw new Error("Collez un lien TikTok valide."); }
-  const allowed = new Set(["www.tiktok.com", "m.tiktok.com", "vm.tiktok.com"]);
+  const allowed = new Set(["www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com", "tiktok.com"]);
   if (url.protocol !== "https:" || !allowed.has(url.hostname.toLowerCase())) throw new Error("Seuls les liens HTTPS officiels de TikTok sont acceptés.");
-  if (url.hostname.toLowerCase() === "vm.tiktok.com" || url.pathname.startsWith("/t/")) {
+  if (["vm.tiktok.com", "vt.tiktok.com"].includes(url.hostname.toLowerCase()) || url.pathname.startsWith("/t/")) {
     for (let attempt = 0; attempt < 5; attempt++) {
       const response = await fetch(url, { method: "GET", redirect: "manual", headers: { Accept: "text/html" }, cache: "no-store", signal: AbortSignal.timeout(6000) });
       const location = response.headers.get("location");
@@ -76,7 +76,7 @@ export async function normalizeTikTokVideoUrl(input: unknown): Promise<string> {
     }
   }
   const match = url.pathname.match(/^\/@[A-Za-z0-9._-]+\/video\/(\d+)/);
-  if (!match || !["www.tiktok.com", "m.tiktok.com"].includes(url.hostname.toLowerCase())) throw new Error("Ce lien ne correspond pas à une vidéo TikTok publique.");
+  if (!match || !["www.tiktok.com", "m.tiktok.com", "tiktok.com"].includes(url.hostname.toLowerCase())) throw new Error("Ce lien ne correspond pas à une vidéo TikTok publique.");
   const handle = url.pathname.split("/")[1].slice(1);
   return `https://www.tiktok.com/@${handle}/video/${match[1]}`;
 }
