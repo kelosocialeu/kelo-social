@@ -7,6 +7,7 @@ import {
 import { listCertificationSuppressions } from "@/lib/atproto/certification-suppressions";
 import { listIdentityVerifications, type IdentityVerificationType } from "@/lib/atproto/identity-verifications";
 import { requireAdmin, sessionErrorStatus } from "@/lib/server/verify-session";
+import { searchAuthorizedTikTokCreators } from "@/lib/reels/tiktok";
 
 const APPVIEW_BASE_URL = "https://public.api.bsky.app/xrpc";
 const SEARCH_URL = `${APPVIEW_BASE_URL}/app.bsky.actor.searchActors`;
@@ -119,8 +120,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ actors: [] });
   }
 
-    const [searchedActors, certifications, suppressions, identityVerifications] = await Promise.all([
+    const [searchedActors, tiktokActors, certifications, suppressions, identityVerifications] = await Promise.all([
       searchActors(query),
+      searchAuthorizedTikTokCreators(query).catch((error) => {
+        console.error("[admin/account-search] TikTok creators", error);
+        return [];
+      }),
       listCertifications().catch((error) => {
         console.error("[admin/account-search] certifications", error);
         return [];
@@ -194,7 +199,7 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    return NextResponse.json({ actors }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ actors: [...actors, ...tiktokActors] }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin/account-search]", error);
     const status = sessionErrorStatus(error);
