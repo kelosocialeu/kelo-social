@@ -260,8 +260,8 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
   return (
     <>
       <div className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-sm" onClick={closeComposer} />
-      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} className="fixed inset-x-0 bottom-0 z-[90] flex max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:max-h-[92dvh] md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-kelo-border bg-white/95 px-4 py-3 backdrop-blur">
+      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} className="fixed inset-x-0 bottom-0 z-[90] flex h-[min(92dvh,calc(100dvh-env(safe-area-inset-top)-8px))] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:h-[min(80dvh,760px)] md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
+        <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-kelo-border bg-white/95 px-4 py-3 backdrop-blur">
           <button type="button" onClick={closeComposer} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-kelo-background" aria-label="Fermer"><X className="h-5 w-5" /></button>
           <h2 className="font-extrabold text-kelo-text">{composerMode === "reel" ? "Publier un Réel" : "Écrire un post"}</h2><span className="h-10 w-10" aria-hidden="true" />
         </header>
