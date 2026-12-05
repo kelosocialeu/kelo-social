@@ -313,7 +313,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
       </section>
       {gifBankOpen && (
         <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setGifBankOpen(false)}>
-          <section role="dialog" aria-modal="true" aria-label="Banque de GIF" onClick={(event) => event.stopPropagation()} className="flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-kelo-border bg-white shadow-2xl sm:rounded-3xl">
+          <section role="dialog" aria-modal="true" aria-label="Banque de GIF" onClick={(event) => event.stopPropagation()} className="flex h-[88dvh] max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-kelo-border bg-white shadow-2xl sm:h-[min(88dvh,760px)] sm:rounded-3xl">
             <header className="flex items-center justify-between border-b border-kelo-border px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-kelo-primary/10 text-kelo-primary"><FileImage className="h-5 w-5" /></span>
