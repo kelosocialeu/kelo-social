@@ -129,7 +129,7 @@ export default function ProfileConnectionsModal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed left-1/2 top-1/2 z-50 flex max-h-[82vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-kelo-border bg-white shadow-2xl"
+        className="fixed left-1/2 top-1/2 z-50 flex h-[min(82dvh,720px)] max-h-[82dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-kelo-border bg-white shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-kelo-border px-5 py-4">
           <h2 className="text-lg font-extrabold text-kelo-text">{title}</h2>
