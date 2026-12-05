@@ -32,6 +32,7 @@ export default function MobileNavigationShell({ children }: MobileNavigationShel
   const router = useRouter();
   const { session, checked, handle, logout } = useAuthContext();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [composerRequest, setComposerRequest] = useState(0);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -53,7 +54,7 @@ export default function MobileNavigationShell({ children }: MobileNavigationShel
 
   const handleCreatePost = () => {
     setMenuOpen(false);
-    window.dispatchEvent(new Event(OPEN_GLOBAL_COMPOSER_EVENT));
+    setComposerRequest((request) => request + 1);
   };
 
   const handleLogout = () => {
@@ -73,7 +74,7 @@ export default function MobileNavigationShell({ children }: MobileNavigationShel
         {children}
       </div>
 
-      {checked && session && !isPublicRoute && !isReels && <GlobalPostComposer />}
+      {checked && session && !isPublicRoute && !isReels && <GlobalPostComposer openRequest={composerRequest} />}
 
       {shouldShowNavigation && (
         <>
