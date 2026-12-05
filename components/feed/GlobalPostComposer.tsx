@@ -147,7 +147,6 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
 
   useEffect(() => {
     if (openRequest <= 0) return;
-    if (!requireVerification()) return;
     setComposerMode("post");
     setOpen(true);
     window.setTimeout(() => textareaRef.current?.focus(), 80);
@@ -155,7 +154,6 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
 
   useEffect(() => {
     const showComposer = (event: Event) => {
-      if (!requireVerification()) return;
       const detail = event instanceof CustomEvent ? event.detail : undefined;
       const incomingFile = detail?.file instanceof File ? detail.file : null;
       const mode = detail?.mode === "reel" ? "reel" : "post";
@@ -166,7 +164,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
     };
     window.addEventListener(OPEN_GLOBAL_COMPOSER_EVENT, showComposer);
     return () => window.removeEventListener(OPEN_GLOBAL_COMPOSER_EVENT, showComposer);
-  }, [requireVerification]);
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
