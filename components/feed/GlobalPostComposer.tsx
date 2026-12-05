@@ -28,7 +28,7 @@ function revokePreviews(urls: string[]) {
   urls.forEach((url) => URL.revokeObjectURL(url));
 }
 
-export default function GlobalPostComposer() {
+export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: number }) {
   const { checked, verified, dialogOpen, requireVerification, closeDialog } = useIdentityVerification();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
@@ -144,6 +144,14 @@ export default function GlobalPostComposer() {
   const count = useMemo(() => characterCount(text), [text]);
   const overLimit = count > POST_CHARACTER_LIMIT;
   const hasVideo = files.some((file) => file.type.startsWith("video/"));
+
+  useEffect(() => {
+    if (openRequest <= 0) return;
+    if (!requireVerification()) return;
+    setComposerMode("post");
+    setOpen(true);
+    window.setTimeout(() => textareaRef.current?.focus(), 80);
+  }, [openRequest, requireVerification]);
 
   useEffect(() => {
     const showComposer = (event: Event) => {
