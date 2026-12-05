@@ -149,8 +149,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
     if (openRequest <= 0) return;
     setComposerMode("post");
     setOpen(true);
-    window.setTimeout(() => textareaRef.current?.focus(), 80);
-  }, [openRequest, requireVerification]);
+  }, [openRequest]);
 
   useEffect(() => {
     const showComposer = (event: Event) => {
@@ -160,7 +159,6 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
       setComposerMode(mode);
       setOpen(true);
       if (incomingFile) applyFiles([incomingFile]);
-      else window.setTimeout(() => textareaRef.current?.focus(), 50);
     };
     window.addEventListener(OPEN_GLOBAL_COMPOSER_EVENT, showComposer);
     return () => window.removeEventListener(OPEN_GLOBAL_COMPOSER_EVENT, showComposer);
@@ -262,12 +260,13 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
   return (
     <>
       <div className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-sm" onClick={closeComposer} />
-      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} className="fixed inset-x-0 bottom-0 z-[90] max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
+      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} className="fixed inset-x-0 bottom-0 z-[90] flex max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:max-h-[92dvh] md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-kelo-border bg-white/95 px-4 py-3 backdrop-blur">
           <button type="button" onClick={closeComposer} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-kelo-background" aria-label="Fermer"><X className="h-5 w-5" /></button>
           <h2 className="font-extrabold text-kelo-text">{composerMode === "reel" ? "Publier un Réel" : "Écrire un post"}</h2><span className="h-10 w-10" aria-hidden="true" />
         </header>
-        <div className="flex gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex gap-3 p-4 pb-4">
           <CurrentUserAvatar />
           <div className="min-w-0 flex-1">
             <div className="flex items-start gap-3">
@@ -296,7 +295,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
               <p className="mt-1 text-xs text-kelo-muted">Le lecteur verra un avertissement ou le contenu sera masqué selon ses propres réglages de modération.</p>
             </div>
             {error && <p className="mt-3 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-kelo-danger">{error}</p>}
-            <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-kelo-border pt-3">
+            <div className="sticky bottom-0 z-20 relative mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-kelo-border bg-white/95 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur">
               <div className="flex items-center gap-1">
                 <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(event) => { applyFiles(Array.from(event.target.files || [])); event.target.value = ""; }} />
                 <input ref={gifInputRef} type="file" accept="image/gif" className="hidden" onChange={(event) => { applyFiles(Array.from(event.target.files || [])); event.target.value = ""; }} />
@@ -309,6 +308,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
               <button type="button" onClick={publish} disabled={loading || overLimit || (!text.trim() && files.length === 0) || !verified || !checked} className="ml-auto rounded-full bg-kelo-gradient px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Publication..." : composerMode === "reel" ? "Publier le Réel" : "Publier"}</button>
             </div>
           </div>
+        </div>
         </div>
       </section>
       {gifBankOpen && (
