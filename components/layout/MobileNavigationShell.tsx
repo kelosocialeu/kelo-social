@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import MobileDrawer from "@/components/layout/MobileDrawer";
 import MobileHeader from "@/components/layout/MobileHeader";
-import GlobalPostComposer, { OPEN_GLOBAL_COMPOSER_EVENT } from "@/components/feed/GlobalPostComposer";
+import GlobalPostComposer from "@/components/feed/GlobalPostComposer";
 import { useAuthContext } from "@/components/providers/AuthProvider";
 
 interface MobileNavigationShellProps {
