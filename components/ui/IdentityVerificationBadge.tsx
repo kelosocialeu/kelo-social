@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Building2,
   GraduationCap,
@@ -207,14 +208,14 @@ export default function IdentityVerificationBadge({
         </span>
       </button>
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <>
-          <div className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="identity-verification-title"
-            className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-kelo-border bg-white p-5 shadow-2xl"
+            className="fixed left-1/2 top-1/2 z-[210] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-3xl border border-kelo-border bg-white p-5 shadow-2xl sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
@@ -255,7 +256,8 @@ export default function IdentityVerificationBadge({
               Fermer
             </button>
           </div>
-        </>
+        </>,
+        document.body
       )}
     </>
   );
