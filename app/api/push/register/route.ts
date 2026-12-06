@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { verifySession, sessionErrorStatus } from "@/lib/server/verify-session";
 import { checkDidRateLimit } from "@/lib/server/did-rate-limit";
 import { checkRequestRateLimit } from "@/lib/server/request-rate-limit";
-import { upsertPushToken } from "@/lib/server/firebase-admin";
+import { upsertPushToken } from "@/lib/server/supabase-push";
 
 export const runtime = "nodejs";
 
@@ -19,7 +19,6 @@ export async function POST(request: Request) {
     if (body?.platform !== "android" || !validFcmToken(body?.token)) {
       return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
     }
-
     const verified = await verifySession(body?.session);
     const didRate = checkDidRateLimit("push-register", verified.did, 12, 5 * 60 * 1000);
     if (!didRate.allowed) {
@@ -33,7 +32,6 @@ export async function POST(request: Request) {
         status: 429, headers: { "Retry-After": String(ipRate.retryAfterSeconds) },
       });
     }
-
     await upsertPushToken(verified.did, body.token, "android");
     return NextResponse.json({ success: true });
   } catch (error) {
