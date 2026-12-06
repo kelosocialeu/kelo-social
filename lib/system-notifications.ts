@@ -21,7 +21,8 @@ export function getSystemNotificationSupport(): SystemNotificationSupport {
   const isStandalone =
     window.matchMedia?.("(display-mode: standalone)").matches ||
     Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
-  const supported = "Notification" in window && "serviceWorker" in navigator;
+  const isAndroidApp = Boolean((window as Window & { KeloAndroid?: unknown }).KeloAndroid);
+  const supported = !isAndroidApp && "Notification" in window && "serviceWorker" in navigator;
 
   return {
     supported,
