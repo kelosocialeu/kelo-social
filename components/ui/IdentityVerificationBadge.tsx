@@ -215,21 +215,21 @@ export default function IdentityVerificationBadge({
             role="dialog"
             aria-modal="true"
             aria-labelledby="identity-verification-title"
-            className="fixed left-1/2 top-1/2 z-[210] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-3xl border border-kelo-border bg-white p-5 shadow-2xl sm:p-6" style={{ position: "fixed", left: "50%", top: "50%", zIndex: 2147483001, transform: "translate(-50%, -50%)", width: "min(440px, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", maxHeight: "calc(100dvh - 32px)", boxSizing: "border-box", overflowY: "auto", margin: 0 }}
+            className="fixed left-1/2 top-1/2 z-[210] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl border border-kelo-border bg-white p-5 shadow-2xl sm:p-6" style={{ position: "fixed", left: "50%", top: "50%", zIndex: 2147483001, transform: "translate(-50%, -50%)", width: "min(420px, calc(100vw - 24px))", maxWidth: "calc(100vw - 24px)", maxHeight: "calc(100dvh - max(env(safe-area-inset-top), 8px) - max(env(safe-area-inset-bottom), 8px) - 16px)", boxSizing: "border-box", overflow: "hidden", margin: 0, padding: "clamp(10px, 2.2vh, 22px)", fontSize: "clamp(11px, 1.65vh, 14px)" }}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3">
                 <div className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${style.iconBackground}`}>
                   {isAi ? (
                     <span className="text-lg font-black tracking-tight text-white">AI</span>
                   ) : (
-                    Icon && <Icon className="h-6 w-6 text-white" />
+                    Icon && <Icon className="h-[clamp(17px,3vh,24px)] w-[clamp(17px,3vh,24px)] text-white" />
                   )}
                 </div>
                 <div>
-                  <h2 id="identity-verification-title" className="text-base font-extrabold text-kelo-text">{label}</h2>
-                  <p className="text-xs text-kelo-muted">Vérification Kelo</p>
+                  <h2 id="identity-verification-title" className="text-[clamp(12px,1.8vh,16px)] font-extrabold leading-tight text-kelo-text">{label}</h2>
+                  <p className="text-[clamp(9px,1.35vh,12px)] text-kelo-muted">Vérification Kelo</p>
                 </div>
               </div>
               <button
@@ -242,8 +242,8 @@ export default function IdentityVerificationBadge({
               </button>
             </div>
 
-            <div className="mt-5 rounded-2xl bg-kelo-background p-4 text-center">
-              <p className="text-sm font-semibold leading-relaxed text-kelo-text">
+            <div className="mt-[clamp(6px,1.2vh,14px)] rounded-2xl bg-kelo-background p-[clamp(8px,1.6vh,16px)] text-center">
+              <p className="text-[clamp(11px,1.65vh,14px)] font-semibold leading-snug text-kelo-text">
                 {actor?.displayName || actor?.handle || "Ce compte"} a bien été vérifié sur {IDENTITY_VERIFICATION_SOURCE_LABELS[record.source]}.
               </p>
             </div>
@@ -251,7 +251,7 @@ export default function IdentityVerificationBadge({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="mt-5 w-full rounded-full bg-kelo-gradient py-3 text-sm font-bold text-white transition hover:opacity-90"
+              className="mt-[clamp(6px,1.2vh,14px)] w-full rounded-full bg-kelo-gradient py-[clamp(7px,1.2vh,12px)] text-[clamp(11px,1.6vh,14px)] font-bold text-white transition hover:opacity-90"
             >
               Fermer
             </button>
