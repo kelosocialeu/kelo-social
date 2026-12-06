@@ -13,6 +13,20 @@ create index if not exists push_tokens_did_idx
 
 alter table public.push_tokens enable row level security;
 
--- Aucune policy anon/authenticated : seul le backend avec service_role accède à la table.
+-- Retire toute ancienne policy éventuelle : aucun accès anon/authenticated.
+do $$
+declare
+  policy_record record;
+begin
+  for policy_record in
+    select policyname
+    from pg_policies
+    where schemaname = 'public' and tablename = 'push_tokens'
+  loop
+    execute format('drop policy if exists %I on public.push_tokens', policy_record.policyname);
+  end loop;
+end
+$$;
+
 revoke all on table public.push_tokens from anon, authenticated;
 grant all on table public.push_tokens to service_role;
