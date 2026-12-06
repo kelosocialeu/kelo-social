@@ -103,9 +103,9 @@ export default function ConversationPage() {
       }
     } catch (loadError) {
       console.error("Impossible de charger la conversation :", loadError);
-      if (!silent && messages.length === 0) setError("Impossible de charger les messages. Vérifiez votre connexion puis réessayez.");
+      if (!silent) setError("Impossible de charger les messages. Vérifiez votre connexion puis réessayez.");
     } finally { setLoading(false); setRefreshing(false); }
-  }, [checked, convoId, messages.length]);
+  }, [checked, convoId]);
 
   useEffect(() => {
     if (!checked || !convoId) return;
