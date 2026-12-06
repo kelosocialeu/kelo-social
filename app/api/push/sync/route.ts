@@ -13,7 +13,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const COPY: Record<string, (name: string) => string> = {
+const COPY: Record<"follow" | "mention" | "reply" | "like" | "repost" | "quote", (name: string) => string> = {
   follow: (name) => `${name} s’est abonné·e à vous`,
   mention: (name) => `${name} vous a mentionné`,
   reply: (name) => `${name} a répondu à votre publication`,
@@ -53,8 +53,9 @@ export async function POST(request: Request) {
     let sent = 0;
     for (const item of fresh) {
       const type = item.reason;
-      const copy = COPY[type as keyof typeof COPY];
-      if (!copy) continue;
+      if (typeof type !== "string" || !Object.prototype.hasOwnProperty.call(COPY, type)) continue;
+      const pushType = type as keyof typeof COPY;
+      const copy = COPY[pushType];
       if (!(await isPushPreferenceEnabled(verified.did, type))) continue;
 
       const actor = item.author?.displayName || item.author?.handle || "Une personne";
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
       if (!queueId) continue;
 
       const push: KeloPushData = {
-        type,
+        type: pushType,
         title: "Kelo Social",
         body: copy(actor),
         url: targetUrl,
