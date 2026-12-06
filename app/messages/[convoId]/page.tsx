@@ -240,8 +240,8 @@ export default function ConversationPage() {
 
   const conversationView = (
     <div
-      className="flex h-screen h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-kelo-background font-sans text-kelo-text"
-      style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10000, width: "100%", minHeight: 0, overflow: "hidden", backgroundColor: "#ffffff" }}
+      className="flex w-full min-h-0 overflow-hidden bg-kelo-background font-sans text-kelo-text"
+      style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10000, width: "100%", height: "auto", minHeight: 0, maxHeight: "none", overflow: "hidden", backgroundColor: "#ffffff" }}
     >
       <Sidebar handle={handle} onLogout={handleLogout} />
       <main
