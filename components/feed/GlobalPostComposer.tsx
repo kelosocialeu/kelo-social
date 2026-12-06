@@ -265,8 +265,8 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
 
   return createPortal((
     <>
-      <div className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-sm" style={{ position: "fixed", inset: 0, zIndex: 2147483000 }} onClick={closeComposer} />
-      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} style={{ position: "fixed", left: "0", right: "0", bottom: "0", zIndex: 2147483001, display: "flex", flexDirection: "column", height: "92vh", maxHeight: "calc(100vh - 8px)", minHeight: "min(420px, 70vh)", boxSizing: "border-box", backgroundColor: "#ffffff", color: "#151515", overflow: "hidden" }} className="rounded-t-3xl shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:h-[min(80dvh,760px)] md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
+      <div className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-sm" style={{ position: "fixed", inset: 0, zIndex: 10000 }} onClick={closeComposer} />
+      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} style={{ position: "fixed", left: "0", right: "0", bottom: "0", zIndex: 10001, display: "flex", flexDirection: "column", height: "92vh", maxHeight: "calc(100vh - 8px)", minHeight: "min(420px, 70vh)", boxSizing: "border-box", backgroundColor: "#ffffff", color: "#151515", overflow: "hidden" }} className="rounded-t-3xl shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:h-[min(80dvh,760px)] md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
         <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-kelo-border bg-white/95 px-4 py-3 backdrop-blur">
           <button type="button" onClick={closeComposer} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-kelo-background" aria-label="Fermer"><X className="h-5 w-5" /></button>
           <h2 className="font-extrabold text-kelo-text">{composerMode === "reel" ? "Publier un Réel" : "Écrire un post"}</h2><span className="h-10 w-10" aria-hidden="true" />
@@ -318,7 +318,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
         </div>
       </section>
       {gifBankOpen && (
-        <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setGifBankOpen(false)}>
+        <div className="fixed inset-0 z-[10002] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setGifBankOpen(false)}>
           <section role="dialog" aria-modal="true" aria-label="Banque de GIF" onClick={(event) => event.stopPropagation()} className="flex h-[88dvh] max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-kelo-border bg-white shadow-2xl sm:h-[min(88dvh,760px)] sm:rounded-3xl">
             <header className="flex items-center justify-between border-b border-kelo-border px-4 py-3">
               <div className="flex items-center gap-2">

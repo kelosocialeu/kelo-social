@@ -260,7 +260,7 @@ export default function VideoRecorderDialog({
   const secs = (seconds % 60).toString().padStart(2, "0");
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-4">
+    <div className="fixed inset-0 z-[10003] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm md:items-center md:p-4">
       <section
         role="dialog"
         aria-modal="true"
