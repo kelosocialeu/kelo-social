@@ -108,6 +108,9 @@ export default function AdminPage() {
   const [loginStats, setLoginStats] = useState<LoginStats | null>(null);
   const [loadingLoginStats, setLoadingLoginStats] = useState(false);
   const [loginStatsError, setLoginStatsError] = useState<string | null>(null);
+  const [pushTestLoading, setPushTestLoading] = useState(false);
+  const [pushTestMessage, setPushTestMessage] = useState<string | null>(null);
+  const [pushTestError, setPushTestError] = useState<string | null>(null);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -240,6 +243,28 @@ export default function AdminPage() {
 
   async function refreshAll() {
     await Promise.all([refreshCertifications(), refreshIdentityVerifications(), refreshLoginStats()]);
+  }
+
+  async function sendPushTest() {
+    setPushTestLoading(true);
+    setPushTestMessage(null);
+    setPushTestError(null);
+    try {
+      const session = getSessionOrThrow();
+      const response = await fetch("/api/push/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ session }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Échec de l’envoi de la notification.");
+      setPushTestMessage(data.sent > 0 ? "Notification envoyée à votre appareil Android. Vérifiez votre téléphone." : "Aucun appareil n’a reçu la notification. Vérifiez que le token Android est bien enregistré.");
+    } catch (testError) {
+      setPushTestError(testError instanceof Error ? testError.message : "Impossible d’envoyer la notification de test.");
+    } finally {
+      setPushTestLoading(false);
+    }
   }
 
   const syncLegacyIdentityVerifications = async () => {
@@ -497,6 +522,20 @@ export default function AdminPage() {
         </header>
 
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+          <section className="rounded-3xl border border-kelo-border bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-extrabold text-kelo-text">Notifications push Android</h2>
+                <p className="mt-1 text-sm text-kelo-muted">Envoyer une notification de test sur l’appareil Android connecté à ce compte administrateur.</p>
+              </div>
+              <button type="button" onClick={sendPushTest} disabled={pushTestLoading} className="rounded-xl bg-kelo-gradient px-5 py-3 text-sm font-bold text-white transition disabled:opacity-50">
+                {pushTestLoading ? "Envoi en cours..." : "Envoyer une notification de test"}
+              </button>
+            </div>
+            {pushTestMessage && <p role="status" className="mt-3 text-sm text-green-700">{pushTestMessage}</p>}
+            {pushTestError && <p role="alert" className="mt-3 text-sm text-kelo-danger">{pushTestError}</p>}
+            <p className="mt-3 text-xs text-kelo-muted">Limite : 3 tests toutes les 10 minutes. Le test est envoyé uniquement à votre compte.</p>
+          </section>
           <section className="space-y-5 rounded-3xl border border-kelo-border bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
