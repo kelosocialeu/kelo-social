@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
 import { Laugh } from "lucide-react";
 
@@ -50,6 +51,11 @@ export default function ConversationPage() {
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const composerBarRef = useRef<HTMLFormElement>(null);
   const [composerHeight, setComposerHeight] = useState(92);
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     const updateComposerMetrics = () => {
@@ -232,8 +238,11 @@ export default function ConversationPage() {
 
   if (!checked) return <div className="flex min-h-screen items-center justify-center bg-kelo-background font-sans text-kelo-muted">Vérification de votre session...</div>;
 
-  return (
-    <div className="flex h-screen h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-kelo-background font-sans text-kelo-text">
+  const conversationView = (
+    <div
+      className="flex h-screen h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-kelo-background font-sans text-kelo-text"
+      style={{ position: "fixed", inset: 0, zIndex: 10000, width: "100%", height: "100dvh", minHeight: 0, overflow: "hidden", backgroundColor: "#ffffff" }}
+    >
       <Sidebar handle={handle} onLogout={handleLogout} />
       <main
         className="flex h-screen h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
@@ -455,4 +464,8 @@ export default function ConversationPage() {
       <VerificationRequiredDialog open={dialogOpen} onClose={closeDialog} />
     </div>
   );
+
+  // Isoler la conversation du layout global : la WebView Android ne doit pas
+  // pouvoir la masquer ou la rogner à cause des conteneurs/overlays parents.
+  return portalReady ? createPortal(conversationView, document.body) : conversationView;
 }
