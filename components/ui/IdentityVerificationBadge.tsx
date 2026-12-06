@@ -210,12 +210,12 @@ export default function IdentityVerificationBadge({
 
       {open && typeof document !== "undefined" && createPortal(
         <>
-          <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-[2px]" style={{ position: "fixed", inset: 0, zIndex: 2147483000, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(2px)" }} onClick={() => setOpen(false)} />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="identity-verification-title"
-            className="fixed left-1/2 top-1/2 z-[210] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-3xl border border-kelo-border bg-white p-5 shadow-2xl sm:p-6"
+            className="fixed left-1/2 top-1/2 z-[210] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-y-auto overscroll-contain rounded-3xl border border-kelo-border bg-white p-5 shadow-2xl sm:p-6" style={{ position: "fixed", left: "50%", top: "50%", zIndex: 2147483001, transform: "translate(-50%, -50%)", width: "min(440px, calc(100vw - 32px))", maxWidth: "calc(100vw - 32px)", maxHeight: "calc(100dvh - 32px)", boxSizing: "border-box", overflowY: "auto", margin: 0 }}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">
