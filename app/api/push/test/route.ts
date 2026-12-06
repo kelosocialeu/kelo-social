@@ -15,7 +15,6 @@ export async function POST(request: Request) {
         status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) },
       });
     }
-
     const result = await sendPushToDid(admin.did, {
       type: "general",
       title: "Kelo Social",
