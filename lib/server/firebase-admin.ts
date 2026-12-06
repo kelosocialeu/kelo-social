@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
-import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { createHash } from "node:crypto";
 
 const COLLECTION = "push_tokens";
@@ -102,7 +102,7 @@ export async function getPushTokensForDid(did: string) {
   })).filter((item) => item.token.length > 0);
 }
 
-export async function deletePushTokenRefs(refs: Array<{ ref: FirebaseFirestore.DocumentReference }>) {
+export async function deletePushTokenRefs(refs: Array<{ ref: DocumentReference }>) {
   if (!refs.length) return;
   const batch = getPushFirestore().batch();
   refs.forEach(({ ref }) => batch.delete(ref));
