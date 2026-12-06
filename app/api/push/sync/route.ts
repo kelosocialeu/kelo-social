@@ -79,7 +79,7 @@ export async function POST(request: Request) {
       };
       try {
         const result = await sendPushToDid(verified.did, push);
-        await finishPushNotification(queueId, result.failed === 0, result.failed ? "fcm_delivery_failed" : undefined);
+        await finishPushNotification(queueId, result.sent > 0 && result.failed === 0, result.failed ? "fcm_delivery_failed" : result.sent === 0 ? "no_registered_device" : undefined);
         if (result.sent > 0) sent += result.sent;
       } catch {
         await finishPushNotification(queueId, false, "push_delivery_error").catch(() => undefined);
