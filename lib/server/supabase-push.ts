@@ -143,3 +143,16 @@ export async function finishPushNotification(id: string, success: boolean, error
     .eq("id", id);
   if (error) throw new Error("Impossible de finaliser la notification.");
 }
+
+/** Delete the queue row only when it belongs to the authenticated recipient. */
+export async function deletePushNotificationForDid(id: string, did: string) {
+  const { data, error } = await getPushSupabase()
+    .from("push_notification_queue")
+    .delete()
+    .eq("id", id)
+    .eq("recipient_did", did)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error("Impossible de supprimer la notification acquittée.");
+  return Boolean(data);
+}
