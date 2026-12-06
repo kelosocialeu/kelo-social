@@ -73,3 +73,73 @@ export async function deletePushTokenIds(ids: string[]) {
   const { error } = await getPushSupabase().from("push_tokens").delete().in("id", ids);
   if (error) throw new Error("Impossible de supprimer les tokens push invalides.");
 }
+
+export async function getPushNotificationCursor(did: string) {
+  const { data, error } = await getPushSupabase()
+    .from("push_notification_cursors")
+    .select("last_indexed_at")
+    .eq("did", did)
+    .maybeSingle();
+  if (error) throw new Error("Impossible de lire le curseur des notifications.");
+  return data?.last_indexed_at as string | undefined;
+}
+
+export async function setPushNotificationCursor(did: string, indexedAt: string) {
+  const { error } = await getPushSupabase()
+    .from("push_notification_cursors")
+    .upsert({ did, last_indexed_at: indexedAt, updated_at: new Date().toISOString() }, { onConflict: "did" });
+  if (error) throw new Error("Impossible de mettre à jour le curseur des notifications.");
+}
+
+export async function isPushPreferenceEnabled(did: string, type: string) {
+  const columns: Record<string, string> = {
+    follow: "follow_enabled", mention: "mention_enabled", reply: "reply_enabled",
+    like: "like_enabled", repost: "repost_enabled", quote: "quote_enabled",
+    message: "message_enabled", general: "general_enabled",
+  };
+  const column = columns[type] || "general_enabled";
+  const { data, error } = await getPushSupabase()
+    .from("notification_preferences")
+    .select(column)
+    .eq("did", did)
+    .maybeSingle();
+  if (error) throw new Error("Impossible de lire les préférences de notification.");
+  return data ? data[column] !== false : true;
+}
+
+export async function claimPushNotification(input: {
+  dedupeKey: string; recipientDid: string; actorDid?: string;
+  type: string; subjectUri?: string; targetUrl: string;
+}) {
+  const { data, error } = await getPushSupabase()
+    .from("push_notification_queue")
+    .insert({
+      dedupe_key: input.dedupeKey,
+      recipient_did: input.recipientDid,
+      actor_did: input.actorDid || null,
+      type: input.type,
+      subject_uri: input.subjectUri || null,
+      target_url: input.targetUrl,
+      status: "processing",
+      locked_at: new Date().toISOString(),
+    })
+    .select("id")
+    .maybeSingle();
+  if (error?.code === "23505") return null;
+  if (error || !data) throw new Error("Impossible de réserver la notification.");
+  return data.id as string;
+}
+
+export async function finishPushNotification(id: string, success: boolean, errorCode?: string) {
+  const { error } = await getPushSupabase()
+    .from("push_notification_queue")
+    .update({
+      status: success ? "sent" : "failed",
+      attempts: 1,
+      sent_at: success ? new Date().toISOString() : null,
+      last_error_code: errorCode || null,
+      locked_at: null,
+    })
+    .eq("id", id);
+  if (error) throw new Error("Impossible de finaliser la notification.");
+}
