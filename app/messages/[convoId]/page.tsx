@@ -49,37 +49,10 @@ export default function ConversationPage() {
   const composerRef = useRef<HTMLTextAreaElement>(null);
   const hasLoadedRef = useRef(false);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const composerBarRef = useRef<HTMLFormElement>(null);
-  const [composerHeight, setComposerHeight] = useState(92);
   const [portalReady, setPortalReady] = useState(false);
 
   useEffect(() => {
     setPortalReady(true);
-  }, []);
-
-  useEffect(() => {
-    const updateComposerMetrics = () => {
-      const barHeight = composerBarRef.current?.getBoundingClientRect().height;
-      if (barHeight) setComposerHeight(Math.ceil(barHeight));
-      if (typeof window === "undefined" || !window.visualViewport) return;
-      const viewport = window.visualViewport;
-      const keyboardVisible = window.innerHeight - viewport.height > 120;
-      document.documentElement.style.setProperty(
-        "--kelo-keyboard-offset",
-        keyboardVisible ? `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px` : "0px"
-      );
-    };
-
-    updateComposerMetrics();
-    window.addEventListener("resize", updateComposerMetrics);
-    window.visualViewport?.addEventListener("resize", updateComposerMetrics);
-    window.visualViewport?.addEventListener("scroll", updateComposerMetrics);
-    return () => {
-      window.removeEventListener("resize", updateComposerMetrics);
-      window.visualViewport?.removeEventListener("resize", updateComposerMetrics);
-      window.visualViewport?.removeEventListener("scroll", updateComposerMetrics);
-      document.documentElement.style.removeProperty("--kelo-keyboard-offset");
-    };
   }, []);
 
   const loadConversation = useCallback(async (silent = false) => {
@@ -246,7 +219,6 @@ export default function ConversationPage() {
       <Sidebar handle={handle} onLogout={handleLogout} />
       <main
         className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
-        style={{ "--kelo-composer-height": `${composerHeight}px` } as CSSProperties}
       >
         <header className="sticky top-0 z-30 mt-[13px] flex min-h-[70px] items-center gap-2 border-b border-kelo-border bg-white/95 px-3 py-2.5 backdrop-blur-md sm:mt-0 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-3 lg:px-6">
           <button type="button" onClick={() => router.push("/messages")} aria-label="Retour aux discussions" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xl text-kelo-muted transition-colors hover:bg-kelo-background hover:text-kelo-text">
@@ -279,8 +251,8 @@ export default function ConversationPage() {
 
         <section className="flex min-h-0 flex-1 flex-col" style={{ minHeight: 0 }}>
           <div
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(var(--kelo-composer-height)+5rem+var(--kelo-keyboard-offset,0px)+env(safe-area-inset-bottom))] sm:px-5 sm:py-4 sm:pb-6 lg:px-6"
-            style={{ "--kelo-composer-height": `${composerHeight}px`, minHeight: 0, WebkitOverflowScrolling: "touch" } as CSSProperties}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-3 sm:px-5 sm:py-4 sm:pb-4 lg:px-6"
+            style={{ minHeight: 0, WebkitOverflowScrolling: "touch" } as CSSProperties}
           >
             {loading && messages.length === 0 && <p className="py-10 text-center text-sm text-kelo-muted">Chargement...</p>}
             {error && messages.length === 0 && <p className="py-10 text-center text-sm text-kelo-danger">{error}</p>}
@@ -396,7 +368,7 @@ export default function ConversationPage() {
 
           <form
             onSubmit={handleSend}
-            className="fixed inset-x-0 bottom-[calc(4.5rem-29px+var(--kelo-keyboard-offset,0px))] z-50 border-t border-kelo-border bg-white px-3 pt-2.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.08)] sm:px-5 sm:pt-3 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:z-auto lg:border-t lg:bg-white lg:px-6 lg:py-3 lg:shadow-none"
+            className="relative z-50 flex-shrink-0 border-t border-kelo-border bg-white px-3 pt-2.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(0,0,0,0.08)] sm:px-5 sm:pt-3 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-3 lg:shadow-none"
           >
             <div className="mx-auto flex w-full max-w-4xl items-end gap-2">
               <div className="relative min-w-0 flex-1">
