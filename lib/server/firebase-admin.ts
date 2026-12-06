@@ -44,8 +44,15 @@ function readServiceAccount(): Record<string, unknown> {
 function getAdminApp(): App {
   const shared = globalThis as FirebaseGlobal;
   if (shared.__keloFirebaseAdminApp) return shared.__keloFirebaseAdminApp;
-  const existing = getApps()[0];
-  const app = existing || initializeApp({ credential: cert(readServiceAccount()) });
+  const existing = getApps().find((candidate) => candidate.name === "kelo-push-admin");
+  const account = readServiceAccount();
+  const app = existing || initializeApp({
+    credential: cert({
+      projectId: String(account.project_id),
+      clientEmail: String(account.client_email),
+      privateKey: String(account.private_key).replace(/\\n/g, "\n"),
+    }),
+  }, "kelo-push-admin");
   shared.__keloFirebaseAdminApp = app;
   return app;
 }
