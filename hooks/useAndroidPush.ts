@@ -37,6 +37,13 @@ export default function AndroidPushBootstrap() {
       currentToken.current = null;
       if (!oldSession) return;
 
+      // Efface immédiatement la session Android chiffrée à la déconnexion.
+      try {
+        bridge.postMessage(JSON.stringify({ type: "session:clear" }));
+      } catch {
+        // La déconnexion du site ne doit pas dépendre du pont natif.
+      }
+
       // Après la déconnexion, une réponse tardive du pont doit supprimer
       // le token côté serveur, jamais le réenregistrer.
       bridge.onmessage = (event) => {
@@ -70,7 +77,6 @@ export default function AndroidPushBootstrap() {
             // La déconnexion ne doit pas être bloquée par le réseau.
           }
         }
-        // Supprime ensuite le token local dans Android.
         try {
           bridge.postMessage("push:unregister");
         } catch {
@@ -81,6 +87,14 @@ export default function AndroidPushBootstrap() {
     }
 
     previousSession.current = session;
+
+    // Copie la session uniquement dans le coffre Android chiffré (Keystore).
+    try {
+      bridge.postMessage(JSON.stringify({ type: "session:store", session }));
+    } catch {
+      // La navigation reste indépendante de la sauvegarde native.
+    }
+
     bridge.onmessage = (event) => {
       let message: BridgeMessage;
       try {
@@ -100,7 +114,6 @@ export default function AndroidPushBootstrap() {
           // L'inscription push ne doit jamais perturber la navigation.
         });
       }
-      // permission-denied et fcm-token-error sont volontairement silencieux.
     };
 
     try {
@@ -109,8 +122,7 @@ export default function AndroidPushBootstrap() {
       // Aucun impact visible si le pont natif est momentanément indisponible.
     }
 
-    // Tant que l'application Android est ouverte, synchronise les nouvelles
-    // notifications AT Protocol avec le serveur qui les relaie à FCM.
+    // Synchronisation immédiate et périodique lorsque l'application est ouverte.
     const syncNotifications = () => {
       if (document.visibilityState !== "visible") return;
       void fetch("/api/push/sync", {
