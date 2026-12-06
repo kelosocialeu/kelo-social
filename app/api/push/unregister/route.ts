@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifySession, sessionErrorStatus } from "@/lib/server/verify-session";
 import { checkDidRateLimit } from "@/lib/server/did-rate-limit";
-import { deletePushTokenForDid } from "@/lib/server/firebase-admin";
+import { deletePushTokenForDid } from "@/lib/server/supabase-push";
 
 export const runtime = "nodejs";
 
@@ -18,7 +18,6 @@ export async function POST(request: Request) {
     if (!validFcmToken(body?.token)) {
       return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
     }
-
     const verified = await verifySession(body?.session);
     const rate = checkDidRateLimit("push-unregister", verified.did, 20, 5 * 60 * 1000);
     if (!rate.allowed) {
@@ -26,7 +25,6 @@ export async function POST(request: Request) {
         status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) },
       });
     }
-
     await deletePushTokenForDid(verified.did, body.token);
     return NextResponse.json({ success: true });
   } catch (error) {
