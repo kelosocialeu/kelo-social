@@ -22,7 +22,7 @@ const MESSAGE_REFRESH_MS = 5_000;
 
 function mergeMessages(previous: any[], incoming: any[]): any[] {
   const map = new Map<string, any>();
-  for (const message of previous) map.set(String(message.id || `${message.sentAt}-${message.text}`), message);
+  for (const message of previous) map.set(String(message.id || `${message.sentAt}-${message.text || (message.$type?.includes("deletedMessageView") ? "Message supprimé" : message.$type?.includes("systemMessageView") ? "Événement de conversation" : " ")}`), message);
   for (const message of incoming) map.set(String(message.id || `${message.sentAt}-${message.text}`), message);
   return Array.from(map.values()).sort((a, b) => new Date(a.sentAt || a.createdAt || 0).getTime() - new Date(b.sentAt || b.createdAt || 0).getTime());
 }
@@ -82,17 +82,39 @@ export default function ConversationPage() {
     if (!silent) setError(null);
     try {
       const response = await getConversationMessages(convoId, 50);
-      const ordered = [...response.items].reverse();
+      const received = Array.isArray(response?.items)
+        ? response.items
+        : Array.isArray((response as any)?.messages)
+          ? (response as any).messages
+          : [];
+      const ordered = [...received].reverse();
       setMessages((previous) => silent ? mergeMessages(previous, ordered) : ordered);
-      if (!hasLoadedRef.current) { hasLoadedRef.current = true; await markConversationRead(convoId); }
+      setError(null);
+
+      // La lecture des messages ne doit pas échouer simplement parce que
+      // l'accusé de lecture est momentanément indisponible.
+      if (!hasLoadedRef.current) {
+        hasLoadedRef.current = true;
+        try {
+          await markConversationRead(convoId);
+        } catch (readError) {
+          console.warn("Impossible de marquer la conversation comme lue :", readError);
+        }
+      }
     } catch (loadError) {
       console.error("Impossible de charger la conversation :", loadError);
-      if (!silent) setError("Impossible de charger cette conversation.");
+      if (!silent && messages.length === 0) setError("Impossible de charger les messages. Vérifiez votre connexion puis réessayez.");
     } finally { setLoading(false); setRefreshing(false); }
-  }, [checked, convoId]);
+  }, [checked, convoId, messages.length]);
 
   useEffect(() => {
     if (!checked || !convoId) return;
+    // Une même instance de page peut être réutilisée lors du passage
+    // d'une conversation à une autre : repartir d'un état propre.
+    hasLoadedRef.current = false;
+    setMessages([]);
+    setError(null);
+    setLoading(true);
     const session = getStoredSession();
     if (session) setMyDid(session.did);
     void loadConversation(false);
@@ -211,10 +233,10 @@ export default function ConversationPage() {
   if (!checked) return <div className="flex min-h-screen items-center justify-center bg-kelo-background font-sans text-kelo-muted">Vérification de votre session...</div>;
 
   return (
-    <div className="flex h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-kelo-background font-sans text-kelo-text">
+    <div className="flex h-screen h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-kelo-background font-sans text-kelo-text">
       <Sidebar handle={handle} onLogout={handleLogout} />
       <main
-        className="flex h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
+        className="flex h-screen h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
         style={{ "--kelo-composer-height": `${composerHeight}px` } as CSSProperties}
       >
         <header className="sticky top-0 z-30 mt-[13px] flex min-h-[70px] items-center gap-2 border-b border-kelo-border bg-white/95 px-3 py-2.5 backdrop-blur-md sm:mt-0 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-3 lg:px-6">
@@ -246,9 +268,9 @@ export default function ConversationPage() {
           {refreshing && messages.length > 0 && <span className="hidden shrink-0 text-xs text-kelo-muted sm:inline">Actualisation…</span>}
         </header>
 
-        <section className="flex min-h-0 flex-1 flex-col">
+        <section className="flex min-h-0 flex-1 flex-col" style={{ minHeight: 0 }}>
           <div
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(var(--kelo-composer-height)+5rem+var(--kelo-keyboard-offset,0px)+env(safe-area-inset-bottom))] sm:px-5 sm:py-4 sm:pb-6 lg:px-6"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 pb-[calc(var(--kelo-composer-height)+5rem+var(--kelo-keyboard-offset,0px)+env(safe-area-inset-bottom))] sm:px-5 sm:py-4 sm:pb-6 lg:px-6" style={{ minHeight: 0, WebkitOverflowScrolling: "touch" }}
             style={{ "--kelo-composer-height": `${composerHeight}px` } as CSSProperties}
           >
             {loading && messages.length === 0 && <p className="py-10 text-center text-sm text-kelo-muted">Chargement...</p>}
