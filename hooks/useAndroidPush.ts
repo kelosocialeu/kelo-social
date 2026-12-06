@@ -108,6 +108,26 @@ export default function AndroidPushBootstrap() {
     } catch {
       // Aucun impact visible si le pont natif est momentanément indisponible.
     }
+
+    // Tant que l'application Android est ouverte, synchronise les nouvelles
+    // notifications AT Protocol avec le serveur qui les relaie à FCM.
+    const syncNotifications = () => {
+      if (document.visibilityState !== "visible") return;
+      void fetch("/api/push/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session }),
+        cache: "no-store",
+      }).catch(() => undefined);
+    };
+    syncNotifications();
+    const interval = window.setInterval(syncNotifications, 30_000);
+    document.addEventListener("visibilitychange", syncNotifications);
+
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", syncNotifications);
+    };
   }, [checked, session]);
 
   return null;
