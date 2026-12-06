@@ -265,8 +265,7 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
 
   return createPortal((
     <>
-      <div className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-sm" style={{ position: "fixed", inset: 0, zIndex: 10000 }} onClick={closeComposer} />
-      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} style={{ position: "fixed", inset: "0", zIndex: 10001, display: "flex", flexDirection: "column", width: "100%", height: "100dvh", maxHeight: "100dvh", minHeight: "0", boxSizing: "border-box", backgroundColor: "#ffffff", color: "#151515", overflow: "hidden", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }} className="shadow-2xl">
+      <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 2147483000, display: "flex", flexDirection: "column", width: "100%", minHeight: "100%", boxSizing: "border-box", backgroundColor: "#ffffff", color: "#151515", overflow: "hidden", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }} className="shadow-2xl">
         <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between border-b border-kelo-border bg-white/95 px-4 py-3 backdrop-blur">
           <button type="button" onClick={closeComposer} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-kelo-background" aria-label="Fermer"><X className="h-5 w-5" /></button>
           <h2 className="font-extrabold text-kelo-text">{composerMode === "reel" ? "Publier un Réel" : "Écrire un post"}</h2><span className="h-10 w-10" aria-hidden="true" />
