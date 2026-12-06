@@ -37,6 +37,25 @@ export default function AndroidPushBootstrap() {
       currentToken.current = null;
       if (!oldSession) return;
 
+      // Après la déconnexion, une réponse tardive du pont doit supprimer
+      // le token côté serveur, jamais le réenregistrer.
+      bridge.onmessage = (event) => {
+        try {
+          const message = JSON.parse(String(event.data)) as BridgeMessage;
+          if (message.type === "fcm-token" && typeof message.token === "string") {
+            void fetch("/api/push/unregister", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ session: oldSession, token: message.token }),
+              cache: "no-store",
+              keepalive: true,
+            }).catch(() => undefined);
+          }
+        } catch {
+          // Ignore les messages natifs sans rapport avec le token.
+        }
+      };
+
       void (async () => {
         if (token) {
           try {
