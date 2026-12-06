@@ -34,7 +34,7 @@ function readServiceAccount(): Record<string, unknown> {
   if (!parsed || typeof parsed !== "object") throw new Error("Configuration Firebase Admin invalide.");
   const account = parsed as Record<string, unknown>;
   if (
-    typeof account.project_id !== "string" ||
+    account.project_id !== "kelo-social-53223" ||
     typeof account.client_email !== "string" ||
     typeof account.private_key !== "string"
   ) throw new Error("Configuration Firebase Admin incomplète.");
