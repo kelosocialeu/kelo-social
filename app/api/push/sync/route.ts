@@ -53,7 +53,8 @@ export async function POST(request: Request) {
     let sent = 0;
     for (const item of fresh) {
       const type = item.reason;
-      if (!(type in COPY)) continue;
+      const copy = COPY[type as keyof typeof COPY];
+      if (!copy) continue;
       if (!(await isPushPreferenceEnabled(verified.did, type))) continue;
 
       const actor = item.author?.displayName || item.author?.handle || "Une personne";
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
       const push: KeloPushData = {
         type,
         title: "Kelo Social",
-        body: COPY[type](actor),
+        body: copy(actor),
         url: targetUrl,
         id: queueId,
       };
