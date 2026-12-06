@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useParams, useRouter } from "next/navigation";
-import { Laugh } from "lucide-react";
+import { ArrowLeft, Laugh } from "lucide-react";
 
 import Sidebar from "@/components/layout/Sidebar";
 import Avatar from "@/components/feed/Avatar";
@@ -221,8 +221,8 @@ export default function ConversationPage() {
         className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
       >
         <header className="sticky top-0 z-30 mt-[13px] flex min-h-[70px] items-center gap-2 border-b border-kelo-border bg-white/95 px-3 py-2.5 backdrop-blur-md sm:mt-0 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-3 lg:px-6">
-          <button type="button" onClick={() => router.push("/messages")} aria-label="Retour aux discussions" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xl text-kelo-muted transition-colors hover:bg-kelo-background hover:text-kelo-text">
-            ←
+          <button type="button" onClick={() => router.push("/messages")} aria-label="Retour aux discussions" title="Retour aux discussions" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-kelo-border bg-white text-kelo-text shadow-sm transition-colors hover:border-kelo-primary hover:bg-kelo-background hover:text-kelo-primary active:scale-95">
+            <ArrowLeft className="h-5 w-5" strokeWidth={2.5} />
           </button>
 
           {otherUser?.handle ? (
