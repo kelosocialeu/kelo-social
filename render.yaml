@@ -12,7 +12,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: 22.23.4
+        value: 26.14.0
       - key: NEXT_PUBLIC_GIPHY_API_KEY
         sync: false
       - key: SUPABASE_URL

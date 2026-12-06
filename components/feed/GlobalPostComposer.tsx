@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FileImage, Film, Image as ImageIcon, Laugh, LoaderCircle, Search, ShieldAlert, X } from "lucide-react";
 
 import CurrentUserAvatar from "@/components/feed/CurrentUserAvatar";
@@ -31,6 +32,7 @@ function revokePreviews(urls: string[]) {
 export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: number }) {
   const { checked, verified, dialogOpen, requireVerification, closeDialog } = useIdentityVerification();
   const [open, setOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -52,6 +54,10 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
   const imageInputRef = useRef<HTMLInputElement>(null);
   const gifInputRef = useRef<HTMLInputElement>(null);
 
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     if (!gifBankOpen) return;
@@ -255,9 +261,9 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
     } finally { setLoading(false); }
   }
 
-  if (!open) return <VerificationRequiredDialog open={dialogOpen} onClose={closeDialog} />;
+  if (!open || !portalReady) return <VerificationRequiredDialog open={dialogOpen} onClose={closeDialog} />;
 
-  return (
+  return createPortal((
     <>
       <div className="fixed inset-0 z-[80] bg-black/55 backdrop-blur-sm" style={{ position: "fixed", inset: 0, zIndex: 2147483000 }} onClick={closeComposer} />
       <section role="dialog" aria-modal="true" aria-label={composerMode === "reel" ? "Publier un Réel" : "Écrire une publication"} style={{ position: "fixed", left: "0", right: "0", bottom: "0", zIndex: 2147483001, display: "flex", flexDirection: "column", height: "92vh", maxHeight: "calc(100vh - 8px)", minHeight: "min(420px, 70vh)", boxSizing: "border-box", backgroundColor: "#ffffff", color: "#151515", overflow: "hidden" }} className="rounded-t-3xl shadow-2xl md:left-1/2 md:top-1/2 md:bottom-auto md:h-[min(80dvh,760px)] md:w-[min(680px,calc(100%-2rem))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl">
@@ -352,6 +358,5 @@ export default function GlobalPostComposer({ openRequest = 0 }: { openRequest?: 
       )}
       <VideoRecorderDialog open={videoRecorderOpen} onClose={() => setVideoRecorderOpen(false)} onVideoSelected={(file) => { applyFiles([file]); setVideoRecorderOpen(false); }} />
       <VerificationRequiredDialog open={dialogOpen} onClose={closeDialog} />
-    </>
-  );
+    </>), document.body);
 }
