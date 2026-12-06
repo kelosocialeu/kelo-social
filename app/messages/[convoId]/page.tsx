@@ -241,11 +241,11 @@ export default function ConversationPage() {
   const conversationView = (
     <div
       className="flex h-screen h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-kelo-background font-sans text-kelo-text"
-      style={{ position: "fixed", inset: 0, zIndex: 10000, width: "100%", height: "100dvh", minHeight: 0, overflow: "hidden", backgroundColor: "#ffffff" }}
+      style={{ position: "fixed", top: 0, right: 0, bottom: 0, left: 0, zIndex: 10000, width: "100%", minHeight: 0, overflow: "hidden", backgroundColor: "#ffffff" }}
     >
       <Sidebar handle={handle} onLogout={handleLogout} />
       <main
-        className="flex h-screen h-[100dvh] min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-x border-kelo-border bg-white shadow-kelo"
         style={{ "--kelo-composer-height": `${composerHeight}px` } as CSSProperties}
       >
         <header className="sticky top-0 z-30 mt-[13px] flex min-h-[70px] items-center gap-2 border-b border-kelo-border bg-white/95 px-3 py-2.5 backdrop-blur-md sm:mt-0 sm:min-h-[76px] sm:gap-3 sm:px-5 sm:py-3 lg:px-6">
