@@ -18,15 +18,14 @@ export default function ChristmasEffects() {
   useEffect(() => {
     const updateVisibility = () => {
       const isReels = pathname === "/reels" || pathname.startsWith("/reels/");
-      const preferences = getDisplayPreferences();
-      applyDisplayPreferences(preferences);
       setVisible(!isReels && document.documentElement.classList.contains("kelo-christmas"));
     };
 
-    updateVisibility();
     window.addEventListener("kelo-display-preferences-changed", updateVisibility);
     window.addEventListener("kelo-display-preferences-applied", updateVisibility);
     window.addEventListener("storage", updateVisibility);
+    applyDisplayPreferences(getDisplayPreferences());
+    updateVisibility();
 
     return () => {
       window.removeEventListener("kelo-display-preferences-changed", updateVisibility);
