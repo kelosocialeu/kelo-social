@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Moon, Sun, Monitor, Type, Sparkles, Palette } from "lucide-react";
+import { Check, Moon, Sun, Monitor, Type, Sparkles, Palette, Snowflake } from "lucide-react";
 import {
   DisplayPreferences,
+  DEFAULT_DISPLAY_PREFERENCES,
   KeloTheme,
   TextScale,
   KeloPalette,
@@ -44,7 +45,7 @@ const CLASSIC_PALETTES: Array<{ key: KeloPalette; label: string }> = [
 ];
 
 export default function DisplaySection() {
-  const [prefs, setPrefs] = useState<DisplayPreferences>(() => ({ theme: "system", textScale: "100", reduceMotion: false, palette: "default", customColor: "#7d4cff" }));
+  const [prefs, setPrefs] = useState<DisplayPreferences>(() => DEFAULT_DISPLAY_PREFERENCES);
 
   useEffect(() => { setPrefs(getDisplayPreferences()); }, []);
 
@@ -108,6 +109,21 @@ export default function DisplaySection() {
         <div className="flex items-center gap-2"><Sun className="h-5 w-5 text-kelo-primary" /><h3 className="text-base font-extrabold text-kelo-text">Thème</h3></div>
         <p className="mt-1 text-sm text-kelo-muted">Choisissez l’apparence claire ou sombre de Kelo Social sur cet appareil.</p>
         <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">{THEMES.map(({ key, label, icon: Icon }) => <button key={key} type="button" onClick={() => update({ theme: key })} className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border p-3 text-sm font-bold transition ${prefs.theme === key ? "border-kelo-primary bg-kelo-primary/10 text-kelo-primary" : "border-kelo-border bg-white text-kelo-text hover:bg-kelo-background"}`}><Icon className="h-5 w-5" />{label}</button>)}</div>
+      </section>
+
+
+      <section className="border-t border-kelo-border pt-6">
+        <div className="flex items-center gap-2"><Snowflake className="h-5 w-5 text-kelo-primary" /><h3 className="text-base font-extrabold text-kelo-text">Mode Noël</h3></div>
+        <p className="mt-1 text-sm leading-6 text-kelo-muted">Active une décoration hivernale discrète. En mode automatique, elle apparaît du 1er décembre au 6 janvier.</p>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {([
+            { key: "auto", label: "Auto" },
+            { key: "on", label: "Activé" },
+            { key: "off", label: "Désactivé" },
+          ] as const).map(({ key, label }) => (
+            <button key={key} type="button" onClick={() => update({ christmasMode: key })} aria-pressed={prefs.christmasMode === key} className={`min-h-12 rounded-xl border px-3 py-3 text-sm font-bold transition ${prefs.christmasMode === key ? "border-kelo-primary bg-kelo-primary/10 text-kelo-primary" : "border-kelo-border bg-white text-kelo-text hover:bg-kelo-background"}`}>{label}</button>
+          ))}
+        </div>
       </section>
 
       <section className="border-t border-kelo-border pt-6">
