@@ -41,7 +41,7 @@ export default function ChristmasEffects() {
         <span
           className="kelo-snowflake"
           key={index}
-          style={{ "--kelo-flake-index": index } as CSSProperties}
+          style={{ left: `${(index / (FLAKE_COUNT - 1)) * 100}%` } as CSSProperties}
         />
       ))}
       <span className="kelo-christmas-garland" aria-hidden="true" />
