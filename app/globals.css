@@ -113,6 +113,6 @@ html.kelo-theme-dark .kelo-christmas-active .kelo-snowball{background:radial-gra
  .kelo-christmas-active .kelo-garland-bulb::before{left:4px;top:-5px;width:3px;height:5px}
 }
 @media(prefers-reduced-motion:reduce){
- .kelo-christmas-active .kelo-snowball{animation:none!important;transform:none!important;opacity:.72}
+ .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
 }
 html.kelo-reduce-motion .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
