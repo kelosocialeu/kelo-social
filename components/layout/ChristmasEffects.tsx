@@ -3,13 +3,19 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import {
-  applyDisplayPreferences,
-  getDisplayPreferences,
-} from "@/lib/display-preferences";
+import { getDisplayPreferences } from "@/lib/display-preferences";
 
 const FLAKE_COUNT = 32;
 const BULB_COUNT = 18;
+
+function isChristmasEnabled(): boolean {
+  const mode = getDisplayPreferences().christmasMode;
+  if (mode === "on") return true;
+  if (mode === "off") return false;
+  const now = new Date();
+  return (now.getMonth() === 11 && now.getDate() >= 1) ||
+    (now.getMonth() === 0 && now.getDate() <= 6);
+}
 
 export default function ChristmasEffects() {
   const pathname = usePathname();
@@ -18,14 +24,13 @@ export default function ChristmasEffects() {
   useEffect(() => {
     const updateVisibility = () => {
       const isReels = pathname === "/reels" || pathname.startsWith("/reels/");
-      setVisible(!isReels && document.documentElement.classList.contains("kelo-christmas"));
+      setVisible(!isReels && isChristmasEnabled());
     };
 
+    updateVisibility();
     window.addEventListener("kelo-display-preferences-changed", updateVisibility);
     window.addEventListener("kelo-display-preferences-applied", updateVisibility);
     window.addEventListener("storage", updateVisibility);
-    applyDisplayPreferences(getDisplayPreferences());
-    updateVisibility();
 
     return () => {
       window.removeEventListener("kelo-display-preferences-changed", updateVisibility);
@@ -37,7 +42,7 @@ export default function ChristmasEffects() {
   if (!visible) return null;
 
   return (
-    <div className="kelo-christmas-effects" aria-hidden="true">
+    <div className="kelo-christmas-effects kelo-christmas-active" aria-hidden="true">
       {Array.from({ length: FLAKE_COUNT }, (_, index) => (
         <span
           className="kelo-snowball"
@@ -47,6 +52,7 @@ export default function ChristmasEffects() {
             animationDelay: `-${(index * 1.37) % 19}s`,
             animationDuration: `${12 + (index % 6) * 1.7}s`,
             "--kelo-drift": `${(index % 2 === 0 ? 1 : -1) * (8 + (index % 5) * 3)}px`,
+            "--kelo-static-top": `${(index * 37) % 94}%`,
           } as CSSProperties}
         />
       ))}
