@@ -169,7 +169,6 @@ export function applyDisplayPreferences(prefs: DisplayPreferences): void {
   const isChristmasPeriod = (now.getMonth() === 11 && now.getDate() >= 1) || (now.getMonth() === 0 && now.getDate() <= 6);
   const christmasEnabled = prefs.christmasMode === "on" || (prefs.christmasMode === "auto" && isChristmasPeriod);
   root.classList.toggle("kelo-christmas", christmasEnabled);
-  root.classList.remove("kelo-halloween");
   root.style.setProperty("--kelo-text-scale", `${Number(prefs.textScale) / 100}`);
   root.style.setProperty("--primary", palette.primary);
   root.style.setProperty("--primary-rgb", palette.primaryRgb);
@@ -182,7 +181,12 @@ export function applyDisplayPreferences(prefs: DisplayPreferences): void {
 
 export function saveDisplayPreferences(prefs: DisplayPreferences): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  try {
+    // Le stockage est limité à l'origine HTTPS de Kelo Social et à cet appareil/navigateur.
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Le site reste utilisable même si le navigateur bloque le stockage local.
+  }
   applyDisplayPreferences(prefs);
   window.dispatchEvent(new CustomEvent("kelo-display-preferences-changed", { detail: prefs }));
 }
