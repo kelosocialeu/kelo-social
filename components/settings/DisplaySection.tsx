@@ -115,13 +115,13 @@ export default function DisplaySection() {
       <section className="border-t border-kelo-border pt-6">
         <div className="flex items-center gap-2"><Snowflake className="h-5 w-5 text-kelo-primary" /><h3 className="text-base font-extrabold text-kelo-text">Mode Noël</h3></div>
         <p className="mt-1 text-sm leading-6 text-kelo-muted">Active une décoration hivernale discrète. En mode automatique, elle apparaît du 1er décembre au 6 janvier.</p>
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
           {([
             { key: "auto", label: "Auto" },
             { key: "on", label: "Activé" },
             { key: "off", label: "Désactivé" },
           ] as const).map(({ key, label }) => (
-            <button key={key} type="button" onClick={() => update({ christmasMode: key })} aria-pressed={prefs.christmasMode === key} className={`min-h-12 rounded-xl border px-3 py-3 text-sm font-bold transition ${prefs.christmasMode === key ? "border-kelo-primary bg-kelo-primary/10 text-kelo-primary" : "border-kelo-border bg-white text-kelo-text hover:bg-kelo-background"}`}>{label}</button>
+            <button key={key} type="button" onClick={() => update({ christmasMode: key })} aria-pressed={prefs.christmasMode === key} className={`flex min-h-11 min-w-0 items-center justify-center rounded-xl border px-2 py-3 text-center text-sm font-bold leading-tight transition ${prefs.christmasMode === key ? "border-kelo-primary bg-kelo-primary/10 text-kelo-primary" : "border-kelo-border bg-white text-kelo-text hover:bg-kelo-background"}`}>{label}</button>
           ))}
         </div>
       </section>
