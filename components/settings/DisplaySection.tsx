@@ -114,7 +114,7 @@ export default function DisplaySection() {
 
       <section className="border-t border-kelo-border pt-6">
         <div className="flex items-center gap-2"><Snowflake className="h-5 w-5 text-kelo-primary" /><h3 className="text-base font-extrabold text-kelo-text">Mode Noël</h3></div>
-        <p className="mt-1 text-sm leading-6 text-kelo-muted">Active une décoration hivernale discrète. En mode automatique, elle apparaît du 1er décembre au 6 janvier.</p>
+        <p className="mt-1 text-sm leading-6 text-kelo-muted">Ajoute de petites boules de neige et une guirlande lumineuse, adaptées au téléphone, à la tablette et au PC. En mode automatique, le décor apparaît du 1er décembre au 6 janvier.</p>
         <div className="mt-4 grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
           {([
             { key: "auto", label: "Auto" },
