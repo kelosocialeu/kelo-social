@@ -141,8 +141,14 @@ export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
 export function getDisplayPreferences(): DisplayPreferences {
   if (typeof window === "undefined") return DEFAULT_DISPLAY_PREFERENCES;
   try {
-    const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
-    const christmasMode: ChristmasMode = stored.christmasMode === "on" || stored.christmasMode === "off" ? stored.christmasMode : "auto";
+    const parsed = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
+    const stored = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Partial<DisplayPreferences>
+      : {};
+    const christmasMode: ChristmasMode =
+      stored.christmasMode === "on" || stored.christmasMode === "off"
+        ? stored.christmasMode
+        : "auto";
     return { ...DEFAULT_DISPLAY_PREFERENCES, ...stored, christmasMode };
   } catch {
     return DEFAULT_DISPLAY_PREFERENCES;
@@ -171,6 +177,7 @@ export function applyDisplayPreferences(prefs: DisplayPreferences): void {
   root.style.setProperty("--secondary-rgb", palette.secondaryRgb);
   root.style.setProperty("--gradient", palette.gradient);
   root.dataset.keloPalette = prefs.palette;
+  window.dispatchEvent(new Event("kelo-display-preferences-applied"));
 }
 
 export function saveDisplayPreferences(prefs: DisplayPreferences): void {
