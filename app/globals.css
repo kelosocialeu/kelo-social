@@ -77,7 +77,7 @@ body:has(.kelo-landing){background:#fbfaff}.kelo-landing{position:relative;isola
   .settings-content-head{padding-left:13px;padding-right:13px}
 }
 /* Kelo Christmas — décor adaptatif, décorations non interactives */
-.kelo-christmas-active{position:fixed;inset:0;z-index:39;width:100%;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;contain:layout paint style}
+.kelo-christmas-active{position:fixed;inset:0;z-index:49;width:100%;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;contain:layout style;isolation:isolate}
 .kelo-christmas-active .kelo-snowball{position:absolute;top:-12px;width:7px;height:7px;display:block;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0%,#fff 42%,#e7f2ff 76%,#c9ddf5 100%);box-shadow:0 0 5px rgba(255,255,255,.95),0 0 10px rgba(135,180,235,.42);opacity:.9;will-change:transform,opacity;animation:keloSnowfall linear infinite}
 html.kelo-theme-dark .kelo-christmas-active .kelo-snowball{background:radial-gradient(circle at 32% 28%,#fff 0%,#fff 48%,#e9f4ff 100%);box-shadow:0 0 6px rgba(255,255,255,.95),0 0 13px rgba(205,225,255,.7);opacity:.96}
 .kelo-christmas-active .kelo-snowball:nth-child(4n){width:5px;height:5px;opacity:.78}
@@ -117,8 +117,8 @@ html.kelo-theme-dark .kelo-christmas-active .kelo-snowball{background:radial-gra
 }
 html.kelo-reduce-motion .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
 
-/* Kelo Christmas visibility fix: keep decorations above feed layers, below primary navigation. */
-.kelo-christmas-active{z-index:45!important}
-.kelo-christmas-active .kelo-snowball{z-index:45;opacity:1}
-.kelo-christmas-active .kelo-christmas-garland{z-index:45}
+/* Kelo Christmas visibility fix: above feed content, below primary navigation. */
+.kelo-christmas-active{z-index:49!important}
+.kelo-christmas-active .kelo-snowball{z-index:1;opacity:1}
+.kelo-christmas-active .kelo-christmas-garland{z-index:2}
 @media(max-width:767px){.kelo-christmas-active .kelo-snowball{width:7px;height:7px;opacity:1}}
