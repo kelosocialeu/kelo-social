@@ -77,42 +77,42 @@ body:has(.kelo-landing){background:#fbfaff}.kelo-landing{position:relative;isola
   .settings-content-head{padding-left:13px;padding-right:13px}
 }
 /* Kelo Christmas — décor adaptatif, décorations non interactives */
-html.kelo-christmas .kelo-christmas-effects{position:fixed;inset:0;z-index:39;width:100%;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;contain:layout paint style}
-html.kelo-christmas .kelo-snowball{position:absolute;top:-12px;width:7px;height:7px;display:block;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0%,#fff 42%,#e7f2ff 76%,#c9ddf5 100%);box-shadow:0 0 5px rgba(255,255,255,.95),0 0 10px rgba(135,180,235,.42);opacity:.9;will-change:transform,opacity;animation:keloSnowfall linear infinite}
-html.kelo-theme-dark.kelo-christmas .kelo-snowball{background:radial-gradient(circle at 32% 28%,#fff 0%,#fff 48%,#e9f4ff 100%);box-shadow:0 0 6px rgba(255,255,255,.95),0 0 13px rgba(205,225,255,.7);opacity:.96}
-html.kelo-christmas .kelo-snowball:nth-child(4n){width:5px;height:5px;opacity:.78}
-html.kelo-christmas .kelo-snowball:nth-child(7n){width:9px;height:9px;opacity:.94}
+.kelo-christmas-active{position:fixed;inset:0;z-index:39;width:100%;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;contain:layout paint style}
+.kelo-christmas-active .kelo-snowball{position:absolute;top:-12px;width:7px;height:7px;display:block;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0%,#fff 42%,#e7f2ff 76%,#c9ddf5 100%);box-shadow:0 0 5px rgba(255,255,255,.95),0 0 10px rgba(135,180,235,.42);opacity:.9;will-change:transform,opacity;animation:keloSnowfall linear infinite}
+html.kelo-theme-dark .kelo-christmas-active .kelo-snowball{background:radial-gradient(circle at 32% 28%,#fff 0%,#fff 48%,#e9f4ff 100%);box-shadow:0 0 6px rgba(255,255,255,.95),0 0 13px rgba(205,225,255,.7);opacity:.96}
+.kelo-christmas-active .kelo-snowball:nth-child(4n){width:5px;height:5px;opacity:.78}
+.kelo-christmas-active .kelo-snowball:nth-child(7n){width:9px;height:9px;opacity:.94}
 @keyframes keloSnowfall{0%{transform:translate3d(0,-2vh,0);opacity:0}12%{opacity:.9}86%{opacity:.88}100%{transform:translate3d(var(--kelo-drift,10px),105dvh,0);opacity:0}}
-html.kelo-christmas .kelo-christmas-garland{position:fixed;z-index:39;top:0;left:0;right:0;height:35px;pointer-events:none;opacity:.94}
-html.kelo-christmas .kelo-garland-wire{position:absolute;left:-2%;top:-19px;width:104%;height:43px;border-bottom:2px solid rgba(36,112,72,.72);border-radius:0 0 50% 50%/0 0 100% 100%}
-html.kelo-christmas .kelo-garland-bulb{position:absolute;top:9px;width:10px;height:13px;margin-left:-5px;border:1px solid rgba(255,255,255,.72);border-radius:48% 48% 55% 55%;background:#f8d66d;box-shadow:0 0 5px rgba(255,224,130,.75),0 0 11px rgba(255,224,130,.42)}
-html.kelo-christmas .kelo-garland-bulb::before{content:"";position:absolute;left:3px;top:-4px;width:3px;height:4px;border-radius:2px 2px 0 0;background:#66836c}
-html.kelo-christmas .kelo-garland-bulb-1{background:#e85b65;box-shadow:0 0 5px rgba(255,100,115,.72),0 0 11px rgba(255,100,115,.4)}
-html.kelo-christmas .kelo-garland-bulb-2{background:#65d5a0;box-shadow:0 0 5px rgba(101,213,160,.72),0 0 11px rgba(101,213,160,.4)}
-html.kelo-christmas .kelo-garland-bulb-3{background:#83baff;box-shadow:0 0 5px rgba(131,186,255,.72),0 0 11px rgba(131,186,255,.4)}
-html.kelo-christmas .kelo-garland-bulb-4{background:#d9a2ff;box-shadow:0 0 5px rgba(217,162,255,.72),0 0 11px rgba(217,162,255,.4)}
+.kelo-christmas-active .kelo-christmas-garland{position:fixed;z-index:39;top:0;left:0;right:0;height:35px;pointer-events:none;opacity:.94}
+.kelo-christmas-active .kelo-garland-wire{position:absolute;left:-2%;top:-19px;width:104%;height:43px;border-bottom:2px solid rgba(36,112,72,.72);border-radius:0 0 50% 50%/0 0 100% 100%}
+.kelo-christmas-active .kelo-garland-bulb{position:absolute;top:9px;width:10px;height:13px;margin-left:-5px;border:1px solid rgba(255,255,255,.72);border-radius:48% 48% 55% 55%;background:#f8d66d;box-shadow:0 0 5px rgba(255,224,130,.75),0 0 11px rgba(255,224,130,.42)}
+.kelo-christmas-active .kelo-garland-bulb::before{content:"";position:absolute;left:3px;top:-4px;width:3px;height:4px;border-radius:2px 2px 0 0;background:#66836c}
+.kelo-christmas-active .kelo-garland-bulb-1{background:#e85b65;box-shadow:0 0 5px rgba(255,100,115,.72),0 0 11px rgba(255,100,115,.4)}
+.kelo-christmas-active .kelo-garland-bulb-2{background:#65d5a0;box-shadow:0 0 5px rgba(101,213,160,.72),0 0 11px rgba(101,213,160,.4)}
+.kelo-christmas-active .kelo-garland-bulb-3{background:#83baff;box-shadow:0 0 5px rgba(131,186,255,.72),0 0 11px rgba(131,186,255,.4)}
+.kelo-christmas-active .kelo-garland-bulb-4{background:#d9a2ff;box-shadow:0 0 5px rgba(217,162,255,.72),0 0 11px rgba(217,162,255,.4)}
 @media(max-width:767px){
- html.kelo-christmas .kelo-snowball:nth-child(even){display:none}
- html.kelo-christmas .kelo-snowball{width:6px;height:6px}
- html.kelo-christmas .kelo-christmas-garland{top:calc(env(safe-area-inset-top) + 54px);height:19px}
- html.kelo-christmas .kelo-garland-wire{top:-17px;height:29px}
- html.kelo-christmas .kelo-garland-bulb{top:5px;width:8px;height:10px;margin-left:-4px}
- html.kelo-christmas .kelo-garland-bulb::before{left:2px;top:-3px;width:3px;height:3px}
+ .kelo-christmas-active .kelo-snowball:nth-child(even){display:none}
+ .kelo-christmas-active .kelo-snowball{width:6px;height:6px}
+ .kelo-christmas-active .kelo-christmas-garland{top:calc(env(safe-area-inset-top) + 54px);height:19px}
+ .kelo-christmas-active .kelo-garland-wire{top:-17px;height:29px}
+ .kelo-christmas-active .kelo-garland-bulb{top:5px;width:8px;height:10px;margin-left:-4px}
+ .kelo-christmas-active .kelo-garland-bulb::before{left:2px;top:-3px;width:3px;height:3px}
 }
 @media(min-width:768px) and (max-width:1199px){
- html.kelo-christmas .kelo-snowball:nth-child(3n){display:none}
- html.kelo-christmas .kelo-christmas-garland{height:30px}
- html.kelo-christmas .kelo-garland-bulb{width:9px;height:12px}
+ .kelo-christmas-active .kelo-snowball:nth-child(3n){display:none}
+ .kelo-christmas-active .kelo-christmas-garland{height:30px}
+ .kelo-christmas-active .kelo-garland-bulb{width:9px;height:12px}
 }
 @media(min-width:1200px){
- html.kelo-christmas .kelo-snowball{width:8px;height:8px}
- html.kelo-christmas .kelo-snowball:nth-child(7n){width:11px;height:11px}
- html.kelo-christmas .kelo-christmas-garland{height:43px}
- html.kelo-christmas .kelo-garland-wire{top:-22px;height:51px;border-bottom-width:3px}
- html.kelo-christmas .kelo-garland-bulb{top:12px;width:12px;height:16px;margin-left:-6px}
- html.kelo-christmas .kelo-garland-bulb::before{left:4px;top:-5px;width:3px;height:5px}
+ .kelo-christmas-active .kelo-snowball{width:8px;height:8px}
+ .kelo-christmas-active .kelo-snowball:nth-child(7n){width:11px;height:11px}
+ .kelo-christmas-active .kelo-christmas-garland{height:43px}
+ .kelo-christmas-active .kelo-garland-wire{top:-22px;height:51px;border-bottom-width:3px}
+ .kelo-christmas-active .kelo-garland-bulb{top:12px;width:12px;height:16px;margin-left:-6px}
+ .kelo-christmas-active .kelo-garland-bulb::before{left:4px;top:-5px;width:3px;height:5px}
 }
 @media(prefers-reduced-motion:reduce){
- html.kelo-christmas .kelo-snowball{animation:none!important;transform:none!important;opacity:.72}
+ .kelo-christmas-active .kelo-snowball{animation:none!important;transform:none!important;opacity:.72}
 }
-html.kelo-reduce-motion.kelo-christmas .kelo-snowball{animation:none!important;transform:none!important;opacity:.72}
+html.kelo-reduce-motion .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
