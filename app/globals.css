@@ -76,3 +76,41 @@ body:has(.kelo-landing){background:#fbfaff}.kelo-landing{position:relative;isola
   .settings-mobile-item{padding:0 10px;font-size:11px}
   .settings-content-head{padding-left:13px;padding-right:13px}
 }
+
+
+/* Kelo Christmas: decorative snow, without changing the user's palette */
+html.kelo-christmas .kelo-christmas-effects{position:fixed;inset:0;z-index:8;overflow:hidden;pointer-events:none;contain:strict}
+html.kelo-christmas .kelo-snowflake{position:absolute;top:-12px;width:5px;height:5px;border-radius:50%;background:rgba(210,232,255,.82);box-shadow:0 0 7px rgba(255,255,255,.55);opacity:.8;animation:keloSnowfall 13s linear infinite}
+html.kelo-theme-dark.kelo-christmas .kelo-snowflake{background:rgba(225,239,255,.9);box-shadow:0 0 8px rgba(190,220,255,.5)}
+html.kelo-christmas .kelo-snowflake:nth-child(1){left:3%;animation-delay:-2s;animation-duration:12s}
+html.kelo-christmas .kelo-snowflake:nth-child(2){left:7%;animation-delay:-8s;animation-duration:16s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(3){left:11%;animation-delay:-5s;animation-duration:14s}
+html.kelo-christmas .kelo-snowflake:nth-child(4){left:15%;animation-delay:-11s;animation-duration:18s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(5){left:19%;animation-delay:-1s;animation-duration:13s}
+html.kelo-christmas .kelo-snowflake:nth-child(6){left:23%;animation-delay:-7s;animation-duration:17s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(7){left:27%;animation-delay:-4s;animation-duration:15s}
+html.kelo-christmas .kelo-snowflake:nth-child(8){left:31%;animation-delay:-10s;animation-duration:19s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(9){left:35%;animation-delay:-3s;animation-duration:14s}
+html.kelo-christmas .kelo-snowflake:nth-child(10){left:39%;animation-delay:-9s;animation-duration:16s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(11){left:43%;animation-delay:-6s;animation-duration:18s}
+html.kelo-christmas .kelo-snowflake:nth-child(12){left:47%;animation-delay:-12s;animation-duration:13s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(13){left:51%;animation-delay:-2s;animation-duration:17s}
+html.kelo-christmas .kelo-snowflake:nth-child(14){left:55%;animation-delay:-8s;animation-duration:15s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(15){left:59%;animation-delay:-5s;animation-duration:19s}
+html.kelo-christmas .kelo-snowflake:nth-child(16){left:63%;animation-delay:-11s;animation-duration:14s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(17){left:67%;animation-delay:-1s;animation-duration:16s}
+html.kelo-christmas .kelo-snowflake:nth-child(18){left:71%;animation-delay:-7s;animation-duration:18s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(19){left:75%;animation-delay:-4s;animation-duration:13s}
+html.kelo-christmas .kelo-snowflake:nth-child(20){left:79%;animation-delay:-10s;animation-duration:17s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(21){left:83%;animation-delay:-3s;animation-duration:15s}
+html.kelo-christmas .kelo-snowflake:nth-child(22){left:87%;animation-delay:-9s;animation-duration:19s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(23){left:91%;animation-delay:-6s;animation-duration:14s}
+html.kelo-christmas .kelo-snowflake:nth-child(24){left:95%;animation-delay:-12s;animation-duration:16s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(25){left:13%;animation-delay:-13s;animation-duration:20s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(26){left:37%;animation-delay:-14s;animation-duration:21s;width:4px;height:4px}
+html.kelo-christmas .kelo-snowflake:nth-child(27){left:61%;animation-delay:-15s;animation-duration:22s;width:3px;height:3px}
+html.kelo-christmas .kelo-snowflake:nth-child(28){left:89%;animation-delay:-16s;animation-duration:20s;width:4px;height:4px}
+@keyframes keloSnowfall{0%{transform:translate3d(0,-5vh,0);opacity:0}10%{opacity:.8}90%{opacity:.65}100%{transform:translate3d(18px,110vh,0);opacity:0}}
+@media(max-width:640px){html.kelo-christmas .kelo-snowflake:nth-child(n+15){display:none}html.kelo-christmas .kelo-snowflake{width:3px;height:3px;opacity:.65}}
+@media(prefers-reduced-motion:reduce){html.kelo-christmas .kelo-christmas-effects{display:none!important}}
+html.kelo-reduce-motion.kelo-christmas .kelo-christmas-effects{display:none!important}
