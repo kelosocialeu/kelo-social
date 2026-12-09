@@ -76,10 +76,11 @@ body:has(.kelo-landing){background:#fbfaff}.kelo-landing{position:relative;isola
   .settings-mobile-item{padding:0 10px;font-size:11px}
   .settings-content-head{padding-left:13px;padding-right:13px}
 }
-/* Kelo Christmas — neige responsive, palette utilisateur intacte */
+/* Kelo Christmas — neige responsive, positions compatibles mobile */
 html.kelo-christmas .kelo-christmas-effects{position:fixed;inset:0;z-index:5;width:100%;height:100dvh;overflow:hidden;pointer-events:none;contain:strict}
-html.kelo-christmas .kelo-snowflake{position:absolute;top:calc(-1 * clamp(4px,.5vw,8px));left:calc(var(--kelo-flake-index)*2.94%);width:clamp(2px,.34vw,5px);height:clamp(2px,.34vw,5px);border-radius:50%;background:rgba(195,222,255,.92);opacity:.76;will-change:transform,opacity;animation:keloSnowfall var(--kelo-fall-duration,16s) linear var(--kelo-fall-delay,0s) infinite}
-html.kelo-theme-dark.kelo-christmas .kelo-snowflake{background:rgba(235,244,255,.96);opacity:.84}
+html.kelo-christmas .kelo-snowflake{position:absolute;top:-8px;width:14px;height:14px;display:block;color:rgba(195,222,255,.98);font-family:Arial,sans-serif;font-size:13px;line-height:14px;text-align:center;opacity:.95;will-change:transform,opacity;animation:keloSnowfall var(--kelo-fall-duration,16s) linear var(--kelo-fall-delay,0s) infinite}
+html.kelo-christmas .kelo-snowflake::before{content:"❄";display:block}
+html.kelo-theme-dark.kelo-christmas .kelo-snowflake{color:rgba(255,255,255,1)}
 html.kelo-christmas .kelo-snowflake:nth-child(3n){--kelo-fall-duration:clamp(10s,1.1vw + 8s,21s)}
 html.kelo-christmas .kelo-snowflake:nth-child(3n + 1){--kelo-fall-duration:clamp(12s,1.25vw + 8s,23s)}
 html.kelo-christmas .kelo-snowflake:nth-child(3n + 2){--kelo-fall-duration:clamp(9s,1vw + 8s,19s)}
@@ -87,12 +88,46 @@ html.kelo-christmas .kelo-snowflake:nth-child(4n){--kelo-fall-delay:-7s}
 html.kelo-christmas .kelo-snowflake:nth-child(4n + 1){--kelo-fall-delay:-11s}
 html.kelo-christmas .kelo-snowflake:nth-child(4n + 2){--kelo-fall-delay:-3s}
 html.kelo-christmas .kelo-snowflake:nth-child(4n + 3){--kelo-fall-delay:-15s}
-html.kelo-christmas .kelo-snowflake:nth-child(5n){width:clamp(2px,.26vw,4px);height:clamp(2px,.26vw,4px);opacity:.58}
-html.kelo-christmas .kelo-snowflake:nth-child(7n){width:clamp(3px,.42vw,6px);height:clamp(3px,.42vw,6px)}
-@keyframes keloSnowfall{0%{transform:translate3d(0,-2vh,0);opacity:0}12%{opacity:.78}88%{opacity:.72}100%{transform:translate3d(clamp(3px,.8vw,12px),100dvh,0);opacity:0}}
+@keyframes keloSnowfall{0%{transform:translate3d(0,-2vh,0);opacity:0}12%{opacity:1}88%{opacity:.95}100%{transform:translate3d(8px,100dvh,0);opacity:0}}
 html.kelo-christmas .kelo-christmas-garland{display:none;position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 56px);left:0;right:0;height:2px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(42,145,91,.9) 18px 22px,transparent 22px 40px);opacity:.48}
-@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(n+15){display:none}html.kelo-christmas .kelo-snowflake{left:calc(var(--kelo-flake-index)*7.1%);width:clamp(3px,.9vw,4px);height:clamp(3px,.9vw,4px);opacity:.92}html.kelo-christmas .kelo-christmas-garland{display:block}}
-@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(n+23){display:none}html.kelo-christmas .kelo-snowflake{left:calc(var(--kelo-flake-index)*4.3%);width:clamp(3px,.55vw,5px);height:clamp(3px,.55vw,5px);opacity:.88}}
-@media(min-width:1200px){html.kelo-christmas .kelo-snowflake{width:clamp(3px,.34vw,5px);height:clamp(3px,.34vw,5px)}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(n+15){display:none}html.kelo-christmas .kelo-snowflake{width:14px;height:14px;font-size:13px;line-height:14px}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(1){left:0.000%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(2){left:7.692%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(3){left:15.385%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(4){left:23.077%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(5){left:30.769%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(6){left:38.462%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(7){left:46.154%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(8){left:53.846%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(9){left:61.538%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(10){left:69.231%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(11){left:76.923%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(12){left:84.615%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(13){left:92.308%!important}}
+@media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(14){left:100.000%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(n+23){display:none}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(1){left:0.000%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(2){left:4.762%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(3){left:9.524%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(4){left:14.286%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(5){left:19.048%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(6){left:23.810%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(7){left:28.571%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(8){left:33.333%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(9){left:38.095%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(10){left:42.857%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(11){left:47.619%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(12){left:52.381%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(13){left:57.143%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(14){left:61.905%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(15){left:66.667%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(16){left:71.429%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(17){left:76.190%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(18){left:80.952%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(19){left:85.714%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(20){left:90.476%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(21){left:95.238%!important}}
+@media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(22){left:100.000%!important}}
+@media(min-width:1200px){html.kelo-christmas .kelo-snowflake{width:16px;height:16px;font-size:15px;line-height:16px}}
 @media(prefers-reduced-motion:reduce){html.kelo-christmas .kelo-christmas-effects{display:none!important}}
 html.kelo-reduce-motion.kelo-christmas .kelo-christmas-effects{display:none!important}
