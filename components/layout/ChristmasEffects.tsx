@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { getDisplayPreferences } from "@/lib/display-preferences";
 
 const FLAKE_COUNT = 34;
@@ -40,7 +41,7 @@ export default function ChristmasEffects() {
         <span
           className="kelo-snowflake"
           key={index}
-          style={{ "--kelo-flake-index": index } as React.CSSProperties}
+          style={{ "--kelo-flake-index": index } as CSSProperties}
         />
       ))}
       <span className="kelo-christmas-garland" aria-hidden="true" />
