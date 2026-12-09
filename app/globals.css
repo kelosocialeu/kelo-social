@@ -116,3 +116,9 @@ html.kelo-theme-dark .kelo-christmas-active .kelo-snowball{background:radial-gra
  .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
 }
 html.kelo-reduce-motion .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
+
+/* Kelo Christmas visibility fix: keep decorations above feed layers, below primary navigation. */
+.kelo-christmas-active{z-index:45!important}
+.kelo-christmas-active .kelo-snowball{z-index:45;opacity:1}
+.kelo-christmas-active .kelo-christmas-garland{z-index:45}
+@media(max-width:767px){.kelo-christmas-active .kelo-snowball{width:7px;height:7px;opacity:1}}
