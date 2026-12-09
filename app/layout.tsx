@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import MobileNavigationShell from "@/components/layout/MobileNavigationShell";
 import MobileOrientationLock from "@/components/layout/MobileOrientationLock";
 import DisplayPreferencesBootstrap from "@/components/layout/DisplayPreferencesBootstrap";
+import ChristmasEffects from "@/components/layout/ChristmasEffects";
 import EmojiCompatibility from "@/components/layout/EmojiCompatibility";
 import PublicLanguageSelector from "@/components/layout/PublicLanguageSelector";
 import SystemNotificationBootstrap from "@/components/layout/SystemNotificationBootstrap";
@@ -80,6 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AuthProvider>
           <TranslationProvider>
             <DisplayPreferencesBootstrap />
+            <ChristmasEffects />
             <EmojiCompatibility />
             <PublicLanguageSelector />
             <SystemNotificationBootstrap />
