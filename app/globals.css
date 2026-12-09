@@ -89,7 +89,7 @@ html.kelo-christmas .kelo-snowflake:nth-child(4n + 2){--kelo-fall-delay:-3s}
 html.kelo-christmas .kelo-snowflake:nth-child(4n + 3){--kelo-fall-delay:-15s}
 html.kelo-christmas .kelo-snowflake:nth-child(5n){width:clamp(2px,.26vw,4px);height:clamp(2px,.26vw,4px);opacity:.58}
 html.kelo-christmas .kelo-snowflake:nth-child(7n){width:clamp(3px,.42vw,6px);height:clamp(3px,.42vw,6px)}
-@keyframes keloSnowfall{0%{transform:translate3d(0,-2vh,0);opacity:0}12%{opacity:.78}88%{opacity:.72}100%{transform:translate3d(clamp(3px,.8vw,12px),110dvh,0);opacity:0}}
+@keyframes keloSnowfall{0%{transform:translate3d(0,-2vh,0);opacity:0}12%{opacity:.78}88%{opacity:.72}100%{transform:translate3d(clamp(3px,.8vw,12px),100dvh,0);opacity:0}}
 html.kelo-christmas .kelo-christmas-garland{display:none;position:fixed;z-index:6;top:calc(env(safe-area-inset-top) + 56px);left:0;right:0;height:2px;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 18px,rgba(42,145,91,.9) 18px 22px,transparent 22px 40px);opacity:.48}
 @media(max-width:767px){html.kelo-christmas .kelo-snowflake:nth-child(n+15){display:none}html.kelo-christmas .kelo-snowflake{width:clamp(2px,.65vw,3px);height:clamp(2px,.65vw,3px)}html.kelo-christmas .kelo-christmas-garland{display:block}}
 @media(min-width:768px) and (max-width:1199px){html.kelo-christmas .kelo-snowflake:nth-child(n+23){display:none}html.kelo-christmas .kelo-snowflake{width:clamp(3px,.42vw,4px);height:clamp(3px,.42vw,4px)}}
