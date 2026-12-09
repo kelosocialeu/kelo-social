@@ -1,4 +1,5 @@
 export type KeloTheme = "system" | "light" | "dark";
+export type ChristmasMode = "auto" | "on" | "off";
 export type TextScale = "90" | "100" | "110" | "120";
 export type KeloPalette =
   | "default"
@@ -21,6 +22,7 @@ export interface DisplayPreferences {
   reduceMotion: boolean;
   palette: KeloPalette;
   customColor: string;
+  christmasMode: ChristmasMode;
 }
 
 type PaletteDefinition = {
@@ -133,13 +135,15 @@ export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
   reduceMotion: false,
   palette: "default",
   customColor: "#7d4cff",
+  christmasMode: "auto",
 };
 
 export function getDisplayPreferences(): DisplayPreferences {
   if (typeof window === "undefined") return DEFAULT_DISPLAY_PREFERENCES;
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
-    return { ...DEFAULT_DISPLAY_PREFERENCES, ...stored };
+    const christmasMode: ChristmasMode = stored.christmasMode === "on" || stored.christmasMode === "off" ? stored.christmasMode : "auto";
+    return { ...DEFAULT_DISPLAY_PREFERENCES, ...stored, christmasMode };
   } catch {
     return DEFAULT_DISPLAY_PREFERENCES;
   }
@@ -155,6 +159,10 @@ export function applyDisplayPreferences(prefs: DisplayPreferences): void {
 
   root.classList.toggle("kelo-theme-dark", dark);
   root.classList.toggle("kelo-reduce-motion", prefs.reduceMotion);
+  const now = new Date();
+  const isChristmasPeriod = (now.getMonth() === 11 && now.getDate() >= 1) || (now.getMonth() === 0 && now.getDate() <= 6);
+  const christmasEnabled = prefs.christmasMode === "on" || (prefs.christmasMode === "auto" && isChristmasPeriod);
+  root.classList.toggle("kelo-christmas", christmasEnabled);
   root.classList.remove("kelo-halloween");
   root.style.setProperty("--kelo-text-scale", `${Number(prefs.textScale) / 100}`);
   root.style.setProperty("--primary", palette.primary);
