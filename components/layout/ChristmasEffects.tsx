@@ -2,11 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  getDisplayPreferences,
-} from "@/lib/display-preferences";
+import { getDisplayPreferences } from "@/lib/display-preferences";
 
-const FLAKE_COUNT = 28;
+const FLAKE_COUNT = 34;
 
 export default function ChristmasEffects() {
   const pathname = usePathname();
@@ -24,10 +22,12 @@ export default function ChristmasEffects() {
 
     updateVisibility();
     window.addEventListener("kelo-display-preferences-changed", updateVisibility);
+    window.addEventListener("kelo-display-preferences-applied", updateVisibility);
     media.addEventListener("change", updateVisibility);
 
     return () => {
       window.removeEventListener("kelo-display-preferences-changed", updateVisibility);
+      window.removeEventListener("kelo-display-preferences-applied", updateVisibility);
       media.removeEventListener("change", updateVisibility);
     };
   }, [pathname]);
@@ -37,8 +37,13 @@ export default function ChristmasEffects() {
   return (
     <div className="kelo-christmas-effects" aria-hidden="true">
       {Array.from({ length: FLAKE_COUNT }, (_, index) => (
-        <span className="kelo-snowflake" key={index} />
+        <span
+          className="kelo-snowflake"
+          key={index}
+          style={{ "--kelo-flake-index": index } as React.CSSProperties}
+        />
       ))}
+      <span className="kelo-christmas-garland" aria-hidden="true" />
     </div>
   );
 }
