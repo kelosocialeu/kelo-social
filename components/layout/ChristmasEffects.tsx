@@ -26,7 +26,7 @@ function isKeloAndroidWebView(): boolean {
   const w = window as AndroidWindow;
   // Le pont est l'identifiant le plus fiable. Le marqueur "wv" couvre
   // également le tout premier rendu, avant que le pont soit prêt.
-  return Boolean(w.KeloAndroid) || /;\s*wv\)/i.test(navigator.userAgent);
+  return Boolean(w.KeloAndroid) || /Android/i.test(navigator.userAgent);
 }
 
 export default function ChristmasEffects() {
