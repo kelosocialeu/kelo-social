@@ -122,3 +122,28 @@ html.kelo-reduce-motion .kelo-christmas-active .kelo-snowball{animation:none!imp
 .kelo-christmas-active .kelo-snowball{z-index:1;opacity:1}
 .kelo-christmas-active .kelo-christmas-garland{z-index:2}
 @media(max-width:767px){.kelo-christmas-active .kelo-snowball{width:7px;height:7px;opacity:1}}
+
+
+/* Forçage du décor de Noël dans la WebView Android.
+   Le portail est rendu directement dans body pour éviter les contextes d'empilement
+   des conteneurs Next.js. Les effets restent transparents aux interactions. */
+.kelo-christmas-forced-webview {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  pointer-events: none !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.kelo-christmas-forced-webview .kelo-snowball {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.kelo-christmas-forced-webview .kelo-christmas-garland {
+  visibility: visible !important;
+  opacity: .98 !important;
+}
