@@ -2,11 +2,18 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
 import { getDisplayPreferences } from "@/lib/display-preferences";
 
 const FLAKE_COUNT = 32;
 const BULB_COUNT = 18;
+
+declare global {
+  interface Window {
+    KeloAndroid?: { postMessage: (message: string) => void };
+  }
+}
 
 function isChristmasEnabled(): boolean {
   const mode = getDisplayPreferences().christmasMode;
@@ -20,29 +27,39 @@ function isChristmasEnabled(): boolean {
 export default function ChristmasEffects() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const [androidWebView, setAndroidWebView] = useState(false);
 
   useEffect(() => {
     const updateVisibility = () => {
       const isReels = pathname === "/reels" || pathname.startsWith("/reels/");
-      setVisible(!isReels && isChristmasEnabled());
+      // Dans l'application Kelo Social, le décor de Noël est forcé côté site :
+      // les préférences localStorage du navigateur et de la WebView sont séparées.
+      const isAndroidApp = typeof window.KeloAndroid?.postMessage === "function";
+      setAndroidWebView(isAndroidApp);
+      setVisible(!isReels && (isAndroidApp || isChristmasEnabled()));
     };
 
     updateVisibility();
     window.addEventListener("kelo-display-preferences-changed", updateVisibility);
     window.addEventListener("kelo-display-preferences-applied", updateVisibility);
     window.addEventListener("storage", updateVisibility);
+    window.addEventListener("pageshow", updateVisibility);
 
     return () => {
       window.removeEventListener("kelo-display-preferences-changed", updateVisibility);
       window.removeEventListener("kelo-display-preferences-applied", updateVisibility);
       window.removeEventListener("storage", updateVisibility);
+      window.removeEventListener("pageshow", updateVisibility);
     };
   }, [pathname]);
 
-  if (!visible) return null;
+  if (!visible || typeof document === "undefined") return null;
 
-  return (
-    <div className="kelo-christmas-effects kelo-christmas-active" aria-hidden="true">
+  return createPortal(
+    <div
+      className={`kelo-christmas-effects kelo-christmas-active${androidWebView ? " kelo-christmas-forced-webview" : ""}`}
+      aria-hidden="true"
+    >
       {Array.from({ length: FLAKE_COUNT }, (_, index) => (
         <span
           className="kelo-snowball"
@@ -66,6 +83,7 @@ export default function ChristmasEffects() {
           />
         ))}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
