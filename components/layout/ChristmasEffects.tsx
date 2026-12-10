@@ -9,12 +9,6 @@ import { getDisplayPreferences } from "@/lib/display-preferences";
 const FLAKE_COUNT = 32;
 const BULB_COUNT = 18;
 
-declare global {
-  interface Window {
-    KeloAndroid?: { postMessage: (message: string) => void };
-  }
-}
-
 function isChristmasEnabled(): boolean {
   const mode = getDisplayPreferences().christmasMode;
   if (mode === "on") return true;
@@ -34,7 +28,8 @@ export default function ChristmasEffects() {
       const isReels = pathname === "/reels" || pathname.startsWith("/reels/");
       // Dans l'application Kelo Social, le décor de Noël est forcé côté site :
       // les préférences localStorage du navigateur et de la WebView sont séparées.
-      const isAndroidApp = typeof window.KeloAndroid?.postMessage === "function";
+      const androidBridge = (window as Window & { KeloAndroid?: { postMessage: (message: string) => void } }).KeloAndroid;
+      const isAndroidApp = typeof androidBridge?.postMessage === "function";
       setAndroidWebView(isAndroidApp);
       setVisible(!isReels && (isAndroidApp || isChristmasEnabled()));
     };
