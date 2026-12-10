@@ -118,7 +118,7 @@ html.kelo-theme-dark .kelo-christmas-active .kelo-snowball{background:radial-gra
 html.kelo-reduce-motion .kelo-christmas-active .kelo-snowball{animation:none!important;top:var(--kelo-static-top,20%)!important;transform:none!important;opacity:.72}
 
 /* Kelo Christmas visibility fix: above feed content, below primary navigation. */
-.kelo-christmas-active{z-index:49!important}
+.kelo-christmas-active{z-index:2147483647!important}
 .kelo-christmas-active .kelo-snowball{z-index:1;opacity:1}
 .kelo-christmas-active .kelo-christmas-garland{z-index:2}
 @media(max-width:767px){.kelo-christmas-active .kelo-snowball{width:7px;height:7px;opacity:1}}
