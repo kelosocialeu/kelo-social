@@ -3,32 +3,39 @@
 import { useEffect, useState } from "react";
 import { getStoredSession } from "@/services/auth.service";
 
-/**
- * Détermine si l'utilisateur connecté est administrateur, en le vérifiant
- * côté serveur (voir app/api/admin/verify). Jamais de vérification basée
- * uniquement sur le contenu du handle côté client.
- */
 export function useIsAdmin() {
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdminIdentity, setIsAdminIdentity] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const session = getStoredSession();
     if (!session) {
       setChecked(true);
       return;
     }
-
     fetch("/api/admin/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      credentials: "same-origin",
       body: JSON.stringify(session),
     })
       .then((res) => res.json())
-      .then((data) => setIsAdmin(!!data.isAdmin))
-      .catch(() => setIsAdmin(false))
-      .finally(() => setChecked(true));
+      .then((data) => {
+        if (!active) return;
+        setIsAdmin(!!data.isAdmin);
+        setIsAdminIdentity(!!data.isAdminIdentity);
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsAdmin(false);
+        setIsAdminIdentity(false);
+      })
+      .finally(() => { if (active) setChecked(true); });
+    return () => { active = false; };
   }, []);
 
-  return { isAdmin, checked };
+  return { isAdmin, isAdminIdentity, checked };
 }
