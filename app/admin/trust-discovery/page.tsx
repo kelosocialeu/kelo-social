@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Bot, Check, ExternalLink, Globe2, RefreshCw, ShieldCheck, Sparkles, X } from "lucide-react";
-import Sidebar from "@/components/layout/Sidebar";
 import Badge from "@/components/ui/Badge";
 import { useAdminRole } from "@/hooks/useAdminRole";
 import { getStoredSession } from "@/services/auth.service";
@@ -94,7 +93,6 @@ export default function TrustDiscoveryPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-kelo-background font-sans text-kelo-text">
-      <Sidebar handle={handle} onLogout={() => { localStorage.clear(); window.location.href = "/login"; }} />
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-white pb-20 shadow-kelo">
         <header className="border-b border-kelo-border bg-white px-4 py-5 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl">
