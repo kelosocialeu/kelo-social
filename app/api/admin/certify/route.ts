@@ -5,7 +5,6 @@ import { CERTIFICATION_SUPPRESSION_COLLECTION } from "@/lib/atproto/certificatio
 import { followCertifiedProfile } from "@/lib/atproto/admin-follows";
 import { isAdminDid, verifySession, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
 import { getSelectedTikTokCreatorForCertification } from "@/lib/reels/tiktok";
-import { hasAdminSession } from "@/lib/server/admin-auth";
 
 const CERTIFICATION_COLLECTION = "eu.kelosocial.certification";
 
@@ -192,7 +191,7 @@ export async function POST(request: Request) {
     const requester = { ...verifiedRequester, agent: requesterAgent };
     if (!requester.did || !requester.handle) return NextResponse.json({ error: "Impossible de vérifier l’identité du compte connecté." }, { status: 401 });
 
-    const requesterIsAdmin = isAdminDid(requester.did) && await hasAdminSession(requester.did);
+    const requesterIsAdmin = isAdminDid(requester.did);
     const certificationRepo = await authenticateCertificationRepo(requester, requesterIsAdmin);
     const requesterHasFlower = await requesterIsTrustedVerifier(certificationRepo.agent, certificationRepo.repoDid, requester.did);
 
