@@ -33,7 +33,7 @@ export default function AdminNavigation() {
               <p className="text-[11px] font-medium text-white/65">Espace administration sécurisé</p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">\n          <button type="button" onClick={goBack} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold transition hover:bg-white/20 sm:px-4 sm:text-sm">
+          <div className="flex shrink-0 items-center gap-2">\n          <div className="flex shrink-0 items-center gap-2">\n          <button type="button" onClick={goBack} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold transition hover:bg-white/20 sm:px-4 sm:text-sm">
             <ArrowLeft className="h-4 w-4" />
             <span>{pathname === "/admin" ? "Retour au feed" : "Retour"}</span>
           </button>
