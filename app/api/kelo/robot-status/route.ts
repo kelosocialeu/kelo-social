@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
 import { verifySession, isAdminDid, sessionErrorStatus } from "@/lib/server/verify-session";
 import { checkDidRateLimit } from "@/lib/server/did-rate-limit";
+import { hasAdminSession } from "@/lib/server/admin-auth";
 
 const ROBOT_COLLECTION = "eu.kelosocial.robotaccount";
 const ROBOT_GET_CACHE_HEADERS = {
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
     const requester = await verifySession(session);
     const rate = checkDidRateLimit("robot-status", requester.did, 20, 5 * 60 * 1000);
     if (!rate.allowed) return NextResponse.json({ error: "Trop de tentatives. Réessayez plus tard." }, { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } });
-    const admin = isAdminDid(requester.did);
+    const admin = isAdminDid(requester.did) && await hasAdminSession(requester.did);
 
     const requestedHandle = normalizeHandle(String(body?.targetHandle || requester.handle));
     const requestedDid = normalizeDid(String(body?.targetDid || requester.did));
