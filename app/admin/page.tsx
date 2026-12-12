@@ -294,15 +294,6 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/admin/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" });
-    } finally {
-      router.replace("/feed");
-      router.refresh();
-    }
-  };
-
   const getCleanTargetHandle = () => targetHandle.trim().replace(/^@/, "");
 
   const getSessionOrThrow = () => {
@@ -522,7 +513,7 @@ export default function AdminPage() {
               />
               Actualiser
             </button>
-            <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-red-600 shadow-sm transition hover:bg-red-50"><LogOut className="h-4 w-4" />Déconnexion</button>
+            
           </div>
         </header>
 
