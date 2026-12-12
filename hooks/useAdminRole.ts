@@ -15,6 +15,7 @@ export interface AdminRoleState {
   handle: string;
 
   isAdmin: boolean;
+  isAdminIdentity: boolean;
   isTrustedVerifier: boolean;
 
   canCertify: boolean;
@@ -29,6 +30,7 @@ const EMPTY_ROLE: AdminRoleState = {
   handle: "",
 
   isAdmin: false,
+  isAdminIdentity: false,
   isTrustedVerifier: false,
 
   canCertify: false,
@@ -97,6 +99,7 @@ async function fetchRole(): Promise<AdminRoleState> {
             : session.handle,
 
         isAdmin: !!data.isAdmin,
+        isAdminIdentity: !!data.isAdminIdentity,
         isTrustedVerifier:
           !!data.isTrustedVerifier,
 
