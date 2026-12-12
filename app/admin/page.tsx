@@ -16,6 +16,7 @@ import {
   Bot,
   UserRoundCheck,
   X,
+  LogOut,
 } from "lucide-react";
 
 import Sidebar from "@/components/layout/Sidebar";
@@ -294,9 +295,13 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/login";
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" });
+    } finally {
+      router.replace("/feed");
+      router.refresh();
+    }
   };
 
   const getCleanTargetHandle = () => targetHandle.trim().replace(/^@/, "");
@@ -492,8 +497,8 @@ export default function AdminPage() {
     <div className="flex min-h-screen w-full bg-kelo-background font-sans text-kelo-text">
       <Sidebar handle={handle} onLogout={handleLogout} />
 
-      <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-white pb-20 shadow-kelo">
-        <header className="sticky top-0 z-20 border-b border-kelo-border bg-white/90 px-4 py-4 backdrop-blur-md sm:px-6 lg:px-8">
+      <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-[#f7f8ff] pb-20 shadow-kelo">
+        <header className="sticky top-0 z-20 border-b border-kelo-border bg-white/90 px-4 py-4 shadow-sm backdrop-blur-xl sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-xl font-extrabold text-kelo-text sm:text-2xl">
@@ -519,10 +524,11 @@ export default function AdminPage() {
               />
               Actualiser
             </button>
+            <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50"><LogOut className="h-4 w-4" />Déconnexion</button>
           </div>
         </header>
 
-        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
           <section className="rounded-3xl border border-kelo-border bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
