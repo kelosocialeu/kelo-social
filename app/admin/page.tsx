@@ -498,13 +498,13 @@ export default function AdminPage() {
       <Sidebar handle={handle} onLogout={handleLogout} />
 
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-[#f7f8ff] pb-20 shadow-kelo">
-        <header className="sticky top-0 z-20 border-b border-kelo-border bg-white/90 px-4 py-4 shadow-sm backdrop-blur-xl sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 border-b border-white/15 bg-gradient-to-r from-[#2563ff] via-[#5b5cf0] to-[#8b5cff] px-4 py-5 text-white shadow-lg sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-xl font-extrabold text-kelo-text sm:text-2xl">
+              <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl">
                 Administration Kelo Social
               </h1>
-              <p className="mt-1 text-xs text-kelo-muted sm:text-sm">
+              <p className="mt-1 text-xs text-white/80 sm:text-sm">
                 Connecté en tant que @{handle || "administrateur"}
               </p>
             </div>
@@ -513,7 +513,7 @@ export default function AdminPage() {
               type="button"
               onClick={refreshAll}
               disabled={loadingCertifications || loadingIdentityVerifications}
-              className="inline-flex items-center gap-2 rounded-full bg-kelo-background px-4 py-2 text-sm font-bold text-kelo-text transition hover:bg-kelo-border/60 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25 disabled:opacity-50"
             >
               <RefreshCw
                 className={`h-4 w-4 ${
@@ -524,7 +524,7 @@ export default function AdminPage() {
               />
               Actualiser
             </button>
-            <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-600 transition hover:bg-red-50"><LogOut className="h-4 w-4" />Déconnexion</button>
+            <button type="button" onClick={handleLogout} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-bold text-red-600 shadow-sm transition hover:bg-red-50"><LogOut className="h-4 w-4" />Déconnexion</button>
           </div>
         </header>
 
