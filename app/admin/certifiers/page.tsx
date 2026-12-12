@@ -22,7 +22,7 @@ interface PendingReview {
 
 export default function CertifiersAdminPage() {
   const router = useRouter();
-  const { checked, isAdmin, handle } = useAdminRole();
+  const { checked, isAdmin } = useAdminRole();
 
   const [records, setRecords] = useState<CertificationRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -211,11 +211,6 @@ export default function CertifiersAdminPage() {
       setBackfillRunning(false);
     }
   };
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/login";
-  };
-
   if (!checked || (checked && !isAdmin)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-kelo-background text-sm text-kelo-muted">
