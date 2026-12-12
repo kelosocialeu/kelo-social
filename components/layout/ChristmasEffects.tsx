@@ -1,9 +1,18 @@
+"use client";
+
 import type { CSSProperties } from "react";
+import { usePathname } from "next/navigation";
+import { useAuthContext } from "@/components/providers/AuthProvider";
 
 const FLAKE_COUNT = 32;
 const BULB_COUNT = 18;
 
 export default function ChristmasEffects() {
+  const { session, checked } = useAuthContext();
+  const pathname = usePathname();
+  const publicRoute = ["/", "/login", "/signup", "/register", "/forgot-password", "/kelo-id/callback"].some((route) => route === "/" ? pathname === "/" : pathname === route || pathname.startsWith(`${route}/`));
+  if (!checked || !session || publicRoute) return null;
+
   // Le décor est rendu côté serveur : il ne dépend ni de l'hydratation React,
   // ni du stockage local, ni de la détection de la WebView Android.
   const now = new Date();
