@@ -3,6 +3,7 @@ import "server-only";
 import { AtpAgent } from "@atproto/api";
 import { extractPdsUrl, resolveDidDocument } from "@/lib/atproto/discovery";
 import { assertPublicHostname } from "@/lib/server/safe-host";
+import { hasAdminSession } from "@/lib/server/admin-auth";
 
 export interface VerifiedSession {
   did: string;
@@ -126,6 +127,7 @@ export async function verifySession(value: unknown): Promise<VerifiedSession> {
 export async function requireAdmin(value: unknown): Promise<VerifiedSession> {
   const session = await verifySession(value);
   if (!isAdminDid(session.did)) throw new SessionVerificationError("Accès réservé aux administrateurs.", 403);
+  if (!(await hasAdminSession(session.did))) throw new SessionVerificationError("Validation administrateur supplémentaire requise.", 403);
   return session;
 }
 
