@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
     try {
       const session = getStoredSession();
       if (!session) throw new Error("Votre session a expiré. Reconnectez-vous.");
-      await send("/api/admin/auth/totp", { session, code });
+      await send("/api/admin/auth/totp", { session, code: code.replace(/\s/g, "") });
       router.replace("/admin");
       router.refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Code invalide."); setCode(""); }
