@@ -487,7 +487,7 @@ export default function AdminPage() {
     <div className="flex min-h-screen w-full bg-kelo-background font-sans text-kelo-text">
 
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-[#f7f8ff] pb-20 shadow-kelo">
-        <header className="sticky top-0 z-20 border-b border-kelo-border bg-white px-4 py-5 text-kelo-text shadow-sm sm:px-6 lg:px-8">
+        <header className="border-b border-kelo-border bg-white px-4 py-5 text-kelo-text shadow-sm sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h1 className="text-xl font-extrabold tracking-tight text-kelo-text sm:text-2xl">
