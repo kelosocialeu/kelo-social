@@ -10,6 +10,7 @@ import {
 
 import {
   getStoredSession,
+  restoreStoredSession,
   logout as logoutService,
 } from "@/services/auth.service";
 
@@ -61,6 +62,12 @@ export function AuthProvider({
      * authentifiée aura réellement besoin de l'agent AT Protocol.
      */
     refreshSession();
+    let active = true;
+    // Renouvelle silencieusement les jetons AT Protocol au démarrage.
+    // Le stockage local garde la session au-delà des redémarrages et des 60 jours.
+    void restoreStoredSession().then((restored) => {
+      if (active && restored && getStoredSession()?.did === restored.did) setSession(restored);
+    }).catch(() => {});
 
     const handleStorage = () => {
       refreshSession();
@@ -77,6 +84,7 @@ export function AuthProvider({
     );
 
     return () => {
+      active = false;
       window.removeEventListener(
         "storage",
         handleStorage
