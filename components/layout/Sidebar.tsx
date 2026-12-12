@@ -43,7 +43,7 @@ function isRouteActive(pathname: string, href: string): boolean {
 
 export default function Sidebar({ handle, onLogout }: SidebarProps) {
   const pathname = usePathname();
-  const { isAdmin, isTrustedVerifier, canCertify } = useAdminRole();
+  const { isAdminIdentity, isTrustedVerifier, canCertify } = useAdminRole();
   const { count: unreadNotifications } = useUnreadNotifications();
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
@@ -70,11 +70,11 @@ export default function Sidebar({ handle, onLogout }: SidebarProps) {
             </Link>;
           })}
 
-          {isAdmin && <>
-            <Link href="/admin" title={collapsed ? t("nav.admin", "Panneau Admin") : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 ${collapsed ? "w-14 justify-center" : "gap-4"} ${pathname === "/admin" ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><ShieldCheck className="h-5 w-5"/>{!collapsed && t("nav.admin", "Panneau Admin")}</Link>
+          {isAdminIdentity && <>
+            <Link href="/admin/login" title={collapsed ? t("nav.admin", "Panneau Admin") : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 ${collapsed ? "w-14 justify-center" : "gap-4"} ${(pathname === "/admin" || pathname.startsWith("/admin/")) ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><ShieldCheck className="h-5 w-5"/>{!collapsed && t("nav.admin", "Panneau Admin")}</Link>
           </>}
 
-          {!isAdmin && (isTrustedVerifier || canCertify) && <Link href="/verifier" title={collapsed ? t("nav.verifier", "Panneau certificateur") : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 ${collapsed ? "w-14 justify-center" : "gap-4"} ${isRouteActive(pathname, "/verifier") ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><BadgeCheck className="h-5 w-5"/>{!collapsed && t("nav.verifier", "Panneau certificateur")}</Link>}
+          {!isAdminIdentity && (isTrustedVerifier || canCertify) && <Link href="/verifier" title={collapsed ? t("nav.verifier", "Panneau certificateur") : undefined} className={`flex touch-manipulation items-center rounded-2xl p-3 ${collapsed ? "w-14 justify-center" : "gap-4"} ${isRouteActive(pathname, "/verifier") ? "bg-kelo-gradient text-white" : "text-kelo-secondary hover:bg-kelo-background"}`}><BadgeCheck className="h-5 w-5"/>{!collapsed && t("nav.verifier", "Panneau certificateur")}</Link>}
         </nav>
       </div>
 
