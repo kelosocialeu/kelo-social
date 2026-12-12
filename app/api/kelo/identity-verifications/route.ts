@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
-import { requireAdmin, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
+import { verifySession, isAdminDid, createVerifiedSessionAgent, sessionErrorStatus } from "@/lib/server/verify-session";
 
 const COLLECTION = "eu.kelosocial.identityverification";
 const PDS_URL = "https://pds.kelosocial.eu";
@@ -31,7 +31,8 @@ export async function POST(request:Request){
   const session=body?.session, targetDid=norm(body?.targetDid||""), targetHandle=norm(body?.targetHandle||""), verificationType=body?.verificationType;
   if(!TYPES.includes(verificationType)) return NextResponse.json({error:"Type de vérification invalide."},{status:400});
   if(!targetDid||!targetHandle) return NextResponse.json({error:"Compte cible incomplet."},{status:400});
-  const issuer=await requireAdmin(session);
+  const issuer=await verifySession(session);
+  if(!isAdminDid(issuer.did)) return NextResponse.json({error:"Accès réservé à l’administrateur Kelo Social."},{status:403});
   const agent=await createVerifiedSessionAgent(session,issuer);
   const record={$type:COLLECTION,subjectDid:targetDid,subjectHandle:targetHandle,verificationType,source:"kelo-verify",assignmentMode:"manual",issuedAt:new Date().toISOString(),issuerDid:issuer.did,issuerHandle:issuer.handle,schemaVersion:1};
   const response=await agent.api.com.atproto.repo.putRecord({repo:issuer.did,collection:COLLECTION,rkey:targetDid,record,validate:false});
