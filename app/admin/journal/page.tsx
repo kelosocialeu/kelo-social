@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 
-import Sidebar from "@/components/layout/Sidebar";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { getStoredSession } from "@/services/auth.service";
 import type { JournalMedia } from "@/lib/atproto/journal";
@@ -327,7 +326,6 @@ export default function AdminJournalPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-kelo-background font-sans text-kelo-text">
-      <Sidebar handle={handle} onLogout={logout} />
 
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-white pb-20 shadow-kelo">
         <header className="border-b border-kelo-border px-4 py-5 sm:px-6">
