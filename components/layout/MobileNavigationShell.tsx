@@ -47,10 +47,11 @@ export default function MobileNavigationShell({ children }: MobileNavigationShel
 
 
 
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
   const isConversation = pathname.startsWith("/messages/");
   const isReels = pathname === "/reels" || pathname.startsWith("/reels/");
   const isPublicRoute = PUBLIC_ROUTES.some((route) => matchesRoute(pathname, route));
-  const shouldShowNavigation = checked && !!session && !isPublicRoute && !isConversation && !isReels;
+  const shouldShowNavigation = checked && !!session && !isPublicRoute && !isConversation && !isReels && !isAdminRoute;
 
   const handleCreatePost = () => {
     setMenuOpen(false);
@@ -74,7 +75,7 @@ export default function MobileNavigationShell({ children }: MobileNavigationShel
         {children}
       </div>
 
-      {checked && session && !isPublicRoute && !isReels && <GlobalPostComposer openRequest={composerRequest} />}
+      {checked && session && !isPublicRoute && !isReels && !isAdminRoute && <GlobalPostComposer openRequest={composerRequest} />}
 
       {shouldShowNavigation && (
         <>
