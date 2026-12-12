@@ -21,11 +21,12 @@ export async function POST(request: Request) {
     const identity = await verifySession(body);
     const verifiedDid = identity.did;
     const verifiedHandle = identity.handle;
-    const admin = isAdminDid(verifiedDid) && await hasAdminSession(verifiedDid);
+    const adminIdentity = isAdminDid(verifiedDid);
+    const admin = adminIdentity && await hasAdminSession(verifiedDid);
     const trustedVerifier = admin ? false : await isTrustedVerifier(verifiedDid);
-    return NextResponse.json({ checked: true, did: verifiedDid, handle: verifiedHandle, isAdmin: admin, isTrustedVerifier: trustedVerifier, canCertify: admin || trustedVerifier, canManageTrustedVerifiers: admin, canManageIdentity: admin, canViewGlobalCertificationHistory: admin });
+    return NextResponse.json({ checked: true, did: verifiedDid, handle: verifiedHandle, isAdmin: admin, isAdminIdentity: adminIdentity, isTrustedVerifier: trustedVerifier, canCertify: adminIdentity || trustedVerifier, canManageTrustedVerifiers: admin, canManageIdentity: admin, canViewGlobalCertificationHistory: admin });
   } catch (error) {
     console.error("[admin/role] Erreur :", error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Erreur interne du serveur.", checked: true, isAdmin: false, isTrustedVerifier: false }, { status: sessionErrorStatus(error) });
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Erreur interne du serveur.", checked: true, isAdmin: false, isAdminIdentity: false, isTrustedVerifier: false }, { status: sessionErrorStatus(error) });
   }
 }
