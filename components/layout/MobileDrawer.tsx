@@ -34,8 +34,8 @@ function isRouteActive(pathname: string, href: string) {
 export default function MobileDrawer({ open, handle, onClose, onLogout, onCreatePost }: MobileDrawerProps) {
   const pathname = usePathname();
   const { t } = useTranslation();
-  const { checked, isAdmin, isTrustedVerifier, canCertify } = useAdminRole();
-  const showVerifier = checked && !isAdmin && (isTrustedVerifier || canCertify);
+  const { checked, isAdminIdentity, isTrustedVerifier, canCertify } = useAdminRole();
+  const showVerifier = checked && !isAdminIdentity && (isTrustedVerifier || canCertify);
 
 
   const navigate = (_event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -60,12 +60,7 @@ export default function MobileDrawer({ open, handle, onClose, onLogout, onCreate
         <nav className="flex flex-col gap-1">
           {NAV_ITEMS.map(({ href, key, fallback, icon: Icon }) => { const active = isRouteActive(pathname, href); return <Link key={href} href={href} prefetch onClick={(event) => navigate(event, href)} aria-current={active ? "page" : undefined} className={`flex touch-manipulation items-center gap-4 rounded-2xl px-4 py-3 text-sm font-semibold transition ${active ? "bg-kelo-gradient text-white shadow-sm" : "text-kelo-text hover:bg-white/60"}`}><Icon className="h-5 w-5 flex-shrink-0" /><span className="truncate">{t(key, fallback)}</span></Link>; })}
           {showVerifier && <Link href="/verifier" prefetch onClick={(event) => navigate(event, "/verifier")} aria-current={isRouteActive(pathname, "/verifier") ? "page" : undefined} className={`flex touch-manipulation items-center gap-4 rounded-2xl px-4 py-3 text-sm font-semibold transition ${isRouteActive(pathname, "/verifier") ? "bg-kelo-gradient text-white shadow-sm" : "text-kelo-secondary hover:bg-white/60"}`}><BadgeCheck className="h-5 w-5" />{t("nav.verifier", "Panneau certificateur")}</Link>}
-          {checked && isAdmin && <div className="mt-3 rounded-2xl border border-kelo-primary/20 bg-white/55 p-2">
-            <p className="px-3 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-wider text-kelo-muted">{t("nav.administration", "Administration")}</p>
-            <Link href="/admin" prefetch onClick={(event) => navigate(event, "/admin")} className={`flex touch-manipulation items-center gap-4 rounded-xl px-3 py-3 text-sm font-semibold transition ${pathname === "/admin" ? "bg-kelo-gradient text-white shadow-sm" : "text-kelo-secondary hover:bg-white/70"}`}><ShieldCheck className="h-5 w-5" />{t("nav.admin", "Tableau de bord")}</Link>
-            <Link href="/admin/certifiers" prefetch onClick={(event) => navigate(event, "/admin/certifiers")} className={`flex touch-manipulation items-center gap-4 rounded-xl px-3 py-3 text-sm font-semibold transition ${isRouteActive(pathname, "/admin/certifiers") ? "bg-kelo-gradient text-white shadow-sm" : "text-kelo-secondary hover:bg-white/70"}`}><BadgeCheck className="h-5 w-5" />{t("nav.certifications", "Certifications")}</Link>
-            <Link href="/admin/certifiers" prefetch onClick={(event) => navigate(event, "/admin/certifiers")} className="flex touch-manipulation items-center gap-4 rounded-xl px-3 py-3 text-sm font-semibold text-kelo-secondary transition hover:bg-white/70"><Bot className="h-5 w-5" />{t("nav.robotAccounts", "Comptes robots")}</Link>
-          </div>}
+          {checked && isAdminIdentity && <Link href="/admin/login" prefetch onClick={(event) => navigate(event, "/admin/login")} aria-current={pathname.startsWith("/admin") ? "page" : undefined} className={`flex touch-manipulation items-center gap-4 rounded-2xl px-4 py-3 text-sm font-semibold transition ${pathname.startsWith("/admin") ? "bg-kelo-gradient text-white shadow-sm" : "text-kelo-primary hover:bg-white/70"}`}><ShieldCheck className="h-5 w-5" />{t("nav.admin", "Administration")}</Link>}
         </nav>
       </div>
       <div className="relative border-t border-white/40 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-4"><button type="button" onClick={onLogout} className="flex w-full touch-manipulation items-center justify-center gap-2 rounded-2xl bg-white/65 py-3 text-sm font-bold text-kelo-text transition active:scale-[0.98]"><LogOut className="h-4 w-4" />{t("nav.logout", "Déconnexion")}</button></div>
