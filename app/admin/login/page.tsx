@@ -54,10 +54,10 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10 text-white">
+    <main className="min-h-screen flex items-center justify-center bg-[radial-gradient(ellipse_at_top,_#263c82_0%,_#080d20_55%,_#020617_100%)] px-4 py-10 text-white">
       <section className="w-full max-w-md rounded-3xl border border-white/10 bg-gradient-to-b from-slate-900 to-slate-950 p-7 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold">K</div>
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2563ff] to-[#8b5cff] text-xl font-bold shadow-lg shadow-blue-900/40">K</div>
           <h1 className="text-2xl font-semibold">Administration Kelo Social</h1>
           <p className="mt-2 text-sm text-slate-400">Vérification de sécurité supplémentaire</p>
         </div>
@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
           <form onSubmit={submitPassword} className="space-y-4">
             <label className="block text-sm font-medium" htmlFor="admin-password">Mot de passe administrateur</label>
             <input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none focus:border-blue-500" />
-            <button disabled={busy || !password} className="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold disabled:opacity-50">{busy ? "Vérification…" : "Continuer"}</button>
+            <button disabled={busy || !password} className="w-full rounded-xl bg-gradient-to-r from-[#2563ff] to-[#8b5cff] px-4 py-3 font-semibold shadow-lg shadow-blue-900/30 disabled:opacity-50">{busy ? "Vérification…" : "Continuer"}</button>
           </form>
         ) : (
           <form onSubmit={submitCode} className="space-y-4">
