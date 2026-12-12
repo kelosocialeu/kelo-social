@@ -15,7 +15,7 @@ type Candidate = {
 };
 
 export default function TrustDiscoveryPage() {
-  const { checked, isAdmin, handle } = useAdminRole();
+  const { checked, isAdmin } = useAdminRole();
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [candidates, setCandidates] = useState<Candidate[]>([]);
