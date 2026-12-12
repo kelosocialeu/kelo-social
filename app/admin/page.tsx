@@ -70,7 +70,7 @@ const IDENTITY_TYPE_ICONS: Record<IdentityVerificationType, typeof UserRoundChec
 
 export default function AdminPage() {
   const router = useRouter();
-  const { isAdmin, checked } = useIsAdmin();
+  const { isAdmin, isAdminIdentity, checked } = useIsAdmin();
 
   const [handle, setHandle] = useState("");
   const [activeSection, setActiveSection] = useState<AdminSection>("certifications");
@@ -121,12 +121,13 @@ export default function AdminPage() {
     if (!checked) return;
 
     if (!isAdmin) {
-      const timeout = window.setTimeout(() => router.replace("/feed"), 1500);
+      const destination = isAdminIdentity ? "/admin/login" : "/feed";
+      const timeout = window.setTimeout(() => router.replace(destination), 300);
       return () => window.clearTimeout(timeout);
     }
 
     refreshAll();
-  }, [checked, isAdmin, router]);
+  }, [checked, isAdmin, isAdminIdentity, router]);
 
   useEffect(() => {
     if (activeSection !== "certifications") {
