@@ -138,7 +138,7 @@ async function loginByEmail(credentials: LoginCredentials, email: string) {
   throw new AuthError("Impossible de trouver un compte AT Protocol associé à cette adresse e-mail sur les hébergeurs pris en charge.");
 }
 
-async function refreshAtProtocolSession(session: AtpSession): Promise<AtpSession> {
+async function refreshAtProtocolSessionUnlocked(session: AtpSession): Promise<AtpSession> {
   if (pendingSessionRefresh) return pendingSessionRefresh;
   pendingSessionRefresh = (async () => {
     if (!session.refreshJwt) throw new InvalidSessionError("Votre session ne peut pas être renouvelée. Veuillez vous reconnecter.");
@@ -167,6 +167,25 @@ async function refreshAtProtocolSession(session: AtpSession): Promise<AtpSession
     return next;
   })();
   try { return await pendingSessionRefresh; } finally { pendingSessionRefresh = null; }
+}
+
+async function refreshAtProtocolSession(session: AtpSession): Promise<AtpSession> {
+  const refreshWithLatestSession = async () => {
+    // Un autre onglet peut avoir renouvelé le jeton pendant que celui-ci attendait.
+    const latest = getStoredSession();
+    if (latest?.did === session.did && latest.refreshJwt && latest.refreshJwt !== session.refreshJwt) {
+      return latest;
+    }
+    return refreshAtProtocolSessionUnlocked(session);
+  };
+
+  // Les refresh JWT AT Protocol sont rotatifs. Le verrou Web Locks est partagé
+  // entre les onglets du même navigateur et évite deux refresh simultanés.
+  const lockManager = typeof navigator !== "undefined" ? (navigator as Navigator & { locks?: { request: (name: string, callback: () => Promise<AtpSession>) => Promise<AtpSession> } }).locks : undefined;
+  if (lockManager?.request) {
+    return lockManager.request(`kelo-atproto-refresh:${session.did}`, refreshWithLatestSession);
+  }
+  return refreshWithLatestSession();
 }
 
 export async function login(credentials: LoginCredentials): Promise<AtpSession> {
