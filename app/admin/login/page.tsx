@@ -101,8 +101,8 @@ export default function AdminLoginPage() {
         ) : (
           <form onSubmit={submitCode} className="space-y-4">
             <p className="text-sm text-slate-300">Ouvrez Google Authenticator sur le téléphone déjà associé à l’administration Kelo Social, puis saisissez le code à 6 chiffres affiché. La configuration existante ne sera pas remplacée.</p>
-            <label className="block text-sm font-medium" htmlFor="admin-totp">Code à 6 chiffres</label>
-            <div className="grid grid-cols-6 gap-2 sm:gap-3" role="group" aria-label="Code Google Authenticator à six chiffres">
+            <label id="admin-totp-label" className="block text-sm font-medium">Code à 6 chiffres</label>
+            <div className="grid grid-cols-6 gap-2 sm:gap-3" role="group" aria-labelledby="admin-totp-label">
               {Array.from({ length: 6 }, (_, index) => (
                 <input
                   key={index}
@@ -111,8 +111,8 @@ export default function AdminLoginPage() {
                   type="text"
                   inputMode="numeric"
                   autoComplete={index === 0 ? "one-time-code" : "off"}
-                  pattern="[0-9]?"
-                  maxLength={1}
+                  pattern={index === 0 ? "[0-9]{1,6}" : "[0-9]?"}
+                  maxLength={index === 0 ? 6 : 1}
                   value={code[index]?.trim() || ""}
                   onChange={(event) => updateDigit(index, event.target.value)}
                   onKeyDown={(event) => handleDigitKeyDown(index, event)}
