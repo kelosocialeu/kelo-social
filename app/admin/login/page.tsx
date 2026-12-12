@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
   }
 
   function handleDigitKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Backspace" && !code[index] && index > 0) digitRefs.current[index - 1]?.focus();
+    if (event.key === "Backspace" && !code[index]?.trim() && index > 0) digitRefs.current[index - 1]?.focus();
     if (event.key === "ArrowLeft" && index > 0) digitRefs.current[index - 1]?.focus();
     if (event.key === "ArrowRight" && index < 5) digitRefs.current[index + 1]?.focus();
   }
