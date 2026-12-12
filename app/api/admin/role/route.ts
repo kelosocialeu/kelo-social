@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { AtpAgent } from "@atproto/api";
 import { isAdminDid, verifySession, sessionErrorStatus } from "@/lib/server/verify-session";
+import { hasAdminSession } from "@/lib/server/admin-auth";
 
 const CERTIFICATION_COLLECTION = "eu.kelosocial.certification";
 const CERTIFICATION_REPO_IDENTIFIER = process.env.KELO_ADMIN_ATPROTO_IDENTIFIER?.trim() || process.env.CERTIFICATION_REPO_IDENTIFIER?.trim() || "kelosocial.eu";
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     const identity = await verifySession(body);
     const verifiedDid = identity.did;
     const verifiedHandle = identity.handle;
-    const admin = isAdminDid(verifiedDid);
+    const admin = isAdminDid(verifiedDid) && await hasAdminSession(verifiedDid);
     const trustedVerifier = admin ? false : await isTrustedVerifier(verifiedDid);
     return NextResponse.json({ checked: true, did: verifiedDid, handle: verifiedHandle, isAdmin: admin, isTrustedVerifier: trustedVerifier, canCertify: admin || trustedVerifier, canManageTrustedVerifiers: admin, canManageIdentity: admin, canViewGlobalCertificationHistory: admin });
   } catch (error) {
