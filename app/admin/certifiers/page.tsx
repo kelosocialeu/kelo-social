@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 
-import Sidebar from "@/components/layout/Sidebar";
 import Badge from "@/components/ui/Badge";
 import BatchCertificationManager from "@/components/admin/BatchCertificationManager";
 
@@ -227,7 +226,6 @@ export default function CertifiersAdminPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-kelo-background font-sans text-kelo-text">
-      <Sidebar handle={handle} onLogout={handleLogout} />
 
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-white pb-20 shadow-kelo">
         <header className="sticky top-0 z-20 border-b border-kelo-border bg-white/90 px-4 py-4 backdrop-blur-md sm:px-6 lg:px-8">
