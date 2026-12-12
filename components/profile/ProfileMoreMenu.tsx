@@ -40,7 +40,7 @@ export default function ProfileMoreMenu({ did, handle, onBlocked, onMuted, displ
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifyType, setVerifyType] = useState<"human"|"enterprise"|"media"|"university"|"association"|"institution"|"political-party"|"ai">("human");
   const [verifying, setVerifying] = useState(false);
-  const { isAdmin } = useIsAdmin();
+  const { isAdminIdentity } = useIsAdmin();
   const session = getStoredSession();
   const isOwnProfile = Boolean(session?.did && session.did.toLowerCase() === did.toLowerCase());
 
@@ -178,12 +178,12 @@ export default function ProfileMoreMenu({ did, handle, onBlocked, onMuted, displ
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-full z-20 mt-2 w-60 overflow-hidden rounded-2xl border border-kelo-border bg-white shadow-kelo">
-            {isAdmin && !isOwnProfile && (
+            {isAdminIdentity && !isOwnProfile && (
               <button onClick={() => { setOpen(false); setVerifyOpen(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-kelo-primary transition-colors hover:bg-kelo-background">
                 <BadgeCheck className="h-4 w-4" /> Ajouter une vérification
               </button>
             )}
-            {isTrusted && !isOwnProfile && (
+            {(isAdminIdentity || isTrusted) && !isOwnProfile && (
               <button onClick={() => { setOpen(false); setCertifyOpen(true); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-kelo-primary transition-colors hover:bg-kelo-background">
                 <BadgeCheck className="h-4 w-4" /> Attribuer une certification
               </button>
