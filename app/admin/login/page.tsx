@@ -113,6 +113,7 @@ export default function AdminLoginPage() {
                   autoComplete={index === 0 ? "one-time-code" : "off"}
                   pattern={index === 0 ? "[0-9]{1,6}" : "[0-9]?"}
                   maxLength={index === 0 ? 6 : 1}
+                  required
                   value={code[index]?.trim() || ""}
                   onChange={(event) => updateDigit(index, event.target.value)}
                   onKeyDown={(event) => handleDigitKeyDown(index, event)}
