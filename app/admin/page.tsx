@@ -19,7 +19,6 @@ import {
   LogOut,
 } from "lucide-react";
 
-import Sidebar from "@/components/layout/Sidebar";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
@@ -495,7 +494,6 @@ export default function AdminPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-kelo-background font-sans text-kelo-text">
-      <Sidebar handle={handle} onLogout={handleLogout} />
 
       <main className="min-h-screen min-w-0 flex-1 border-x border-kelo-border bg-[#f7f8ff] pb-20 shadow-kelo">
         <header className="sticky top-0 z-20 border-b border-white/15 bg-gradient-to-r from-[#2563ff] via-[#5b5cf0] to-[#8b5cff] px-4 py-5 text-white shadow-lg sm:px-6 lg:px-8">
